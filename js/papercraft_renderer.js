@@ -1294,6 +1294,541 @@
     return 'rgba(' + pal.shadowRgb + ', ' + (alpha !== undefined ? alpha : 0.32) + ')';
   }
 
+  /* ---------- 8. 全地圖物件、地標與角色「立體書剪紙立牌」轉化引擎 ---------- */
+  const cutoutCache = new Map();
+  const MAX_CUTOUT_CACHE = 260;
+
+  function buildSolidMask(srcCanvas, w, h, fillStyle) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(srcCanvas, 0, 0, w, h);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = fillStyle;
+    g.fillRect(0, 0, w, h);
+    return c;
+  }
+
+  /**
+   * 將任何透明 PNG 或 Canvas 轉化為「實體印刷卡紙剪紙立牌」：
+   * 含右下卡紙厚度切面 → 深棕手剪外框線 → 奶油卡紙白邊 → 啞光暖調原圖 → 纖維紙紋理 multiply。
+   * 同時回傳對應的 shadowCanvas 供斜向地面投射影使用。
+   */
+  function getPaperCutout(img, cacheKey, opts) {
+    if (!img) return null;
+    const o = opts || {};
+    const targetSize = o.targetSize || 160;
+    const pad = o.pad !== undefined ? o.pad : 12;
+    const key = String(cacheKey || img.src || '') + '@' + targetSize;
+    if (cutoutCache.has(key)) return cutoutCache.get(key);
+
+    // 確認影像已可繪製
+    const srcW = img.naturalWidth || img.width || 0;
+    const srcH = img.naturalHeight || img.height || 0;
+    if (srcW <= 0 || srcH <= 0) return null;
+
+    if (cutoutCache.size >= MAX_CUTOUT_CACHE) {
+      const oldest = cutoutCache.keys().next().value;
+      cutoutCache.delete(oldest);
+    }
+
+    const scale = Math.min(targetSize / srcW, targetSize / srcH);
+    const drawW = Math.max(8, Math.round(srcW * scale));
+    const drawH = Math.max(8, Math.round(srcH * scale));
+    const cw = drawW + pad * 2;
+    const ch = drawH + pad * 2;
+
+    try {
+      // 0. 準備縮小版原圖剪影基底
+      const baseCvs = document.createElement('canvas');
+      baseCvs.width = drawW;
+      baseCvs.height = drawH;
+      const bCtx = baseCvs.getContext('2d');
+      bCtx.imageSmoothingEnabled = true;
+      bCtx.imageSmoothingQuality = 'medium';
+      bCtx.drawImage(img, 0, 0, drawW, drawH);
+
+      const darkMask = buildSolidMask(baseCvs, drawW, drawH, '#4A3122');
+      const creamMask = buildSolidMask(baseCvs, drawW, drawH, '#F2E5C9');
+      const edgeMask = buildSolidMask(baseCvs, drawW, drawH, '#C9B28A');
+      const shadowMask = buildSolidMask(baseCvs, drawW, drawH, 'rgb(58, 36, 22)');
+
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      const ctx = out.getContext('2d');
+
+      const dirs = 12;
+      // 1. 右下卡紙厚度切面
+      ctx.drawImage(edgeMask, pad + 2.5, pad + 3.5);
+      // 2. 深棕手剪外輪廓線（r = 4.5）
+      for (let i = 0; i < dirs; i += 1) {
+        const a = (i / dirs) * Math.PI * 2;
+        ctx.drawImage(darkMask, pad + Math.cos(a) * 4.5, pad + Math.sin(a) * 4.5);
+      }
+      ctx.drawImage(darkMask, pad + 2.2, pad + 3.2);
+      // 3. 奶油白卡紙裁切邊（r = 3.0）
+      for (let i = 0; i < dirs; i += 1) {
+        const a = (i / dirs) * Math.PI * 2;
+        ctx.drawImage(creamMask, pad + Math.cos(a) * 3.0, pad + Math.sin(a) * 3.0);
+      }
+
+      // 4. 啞光印刷調色原圖
+      const artCvs = document.createElement('canvas');
+      artCvs.width = drawW;
+      artCvs.height = drawH;
+      const aCtx = artCvs.getContext('2d');
+      aCtx.filter = 'saturate(0.84) contrast(0.97) sepia(0.08)';
+      aCtx.drawImage(baseCvs, 0, 0);
+      aCtx.filter = 'none';
+
+      // 5. 圖案輪廓內疊加纖維卡紙紋理（multiply）
+      const tex = getPaperTextureCanvas();
+      const pat = aCtx.createPattern(tex, 'repeat');
+      if (pat) {
+        const texLayer = document.createElement('canvas');
+        texLayer.width = drawW;
+        texLayer.height = drawH;
+        const tCtx = texLayer.getContext('2d');
+        tCtx.drawImage(artCvs, 0, 0);
+        tCtx.globalCompositeOperation = 'source-atop';
+        tCtx.globalAlpha = 0.3;
+        tCtx.fillStyle = pat;
+        tCtx.fillRect(0, 0, drawW, drawH);
+        aCtx.globalCompositeOperation = 'multiply';
+        aCtx.globalAlpha = 0.55;
+        aCtx.drawImage(texLayer, 0, 0);
+        aCtx.globalCompositeOperation = 'source-over';
+        aCtx.globalAlpha = 1;
+      }
+
+      ctx.drawImage(artCvs, pad, pad);
+
+      // 建立獨立陰影畫布
+      const shCvs = document.createElement('canvas');
+      shCvs.width = cw;
+      shCvs.height = ch;
+      const sCtx = shCvs.getContext('2d');
+      sCtx.drawImage(shadowMask, pad, pad);
+
+      const entry = {
+        canvas: out,
+        shadowCanvas: shCvs,
+        padRatioX: pad / cw,
+        padRatioY: pad / ch,
+        innerRatioW: drawW / cw,
+        innerRatioH: drawH / ch,
+        tintCache: {}
+      };
+      cutoutCache.set(key, entry);
+      return entry;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getTintedShadow(entry, shadowRgb) {
+    if (!entry || !entry.shadowCanvas) return null;
+    if (entry.tintCache[shadowRgb]) return entry.tintCache[shadowRgb];
+    const c = document.createElement('canvas');
+    c.width = entry.shadowCanvas.width;
+    c.height = entry.shadowCanvas.height;
+    const g = c.getContext('2d');
+    g.drawImage(entry.shadowCanvas, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = 'rgb(' + shadowRgb + ')';
+    g.fillRect(0, 0, c.width, c.height);
+    entry.tintCache[shadowRgb] = c;
+    return c;
+  }
+
+  // 斜向壓扁投射剪影陰影（依左上主光落向底座右後方）
+  function drawPaperCastShadow(ctx, entry, x, y, w, h, zoneId, alpha) {
+    if (!entry) return;
+    const pal = getZonePalette(zoneId);
+    const tinted = getTintedShadow(entry, pal.shadowRgb);
+    if (!tinted) return;
+    const footX = x + w * 0.5;
+    const footY = y + h * 0.94;
+    ctx.save();
+    ctx.globalAlpha = alpha !== undefined ? alpha : (pal.darkTheme ? 0.42 : 0.28);
+    ctx.translate(footX, footY);
+    // 左上光源 → 影向右上方斜拉壓扁
+    ctx.transform(1, 0, 0.44, 0.34, 0, 0);
+    ctx.drawImage(tinted, -w * 0.5, -h * 0.92, w, h);
+    ctx.restore();
+  }
+
+  /**
+   * 統一繪製「立體書紙偶立牌」（供 NPC、一般怪物、魔王、主角紙娃娃使用）
+   */
+  function drawPaperStandee(ctx, img, cacheKey, x, y, w, h, zoneId, opts) {
+    const o = opts || {};
+    const pal = getZonePalette(zoneId);
+    const entry = getPaperCutout(img, cacheKey, { targetSize: o.targetSize || 168, pad: 12 });
+    const expandW = entry ? w / entry.innerRatioW : w;
+    const expandH = entry ? h / entry.innerRatioH : h;
+    const drawX = entry ? x - expandW * entry.padRatioX : x;
+    const drawY = entry ? y - expandH * entry.padRatioY : y;
+
+    // 1. 斜向剪影投影 + 底座接觸暗影
+    if (o.castShadow !== false) {
+      if (entry) {
+        drawPaperCastShadow(ctx, entry, drawX, drawY, expandW, expandH, zoneId, o.shadowAlpha !== undefined ? o.shadowAlpha : (pal.darkTheme ? 0.38 : 0.25));
+      }
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + pal.shadowRgb + ', ' + (pal.darkTheme ? 0.36 : 0.24) + ')';
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h * 0.93, Math.max(12, w * 0.26), Math.max(5, h * 0.08), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. 繪製紙雕立牌本體（保留呼叫端的 filter / globalAlpha / rotate）
+    ctx.save();
+    if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+    if (o.filter) ctx.filter = o.filter;
+    if (o.rotate) {
+      ctx.translate(x + w * 0.5, y + h);
+      ctx.rotate(o.rotate);
+      if (entry) ctx.drawImage(entry.canvas, -expandW * 0.5, -expandH + expandH * entry.padRatioY, expandW, expandH);
+      else if (img) ctx.drawImage(img, -w * 0.5, -h, w, h);
+    } else {
+      if (entry) ctx.drawImage(entry.canvas, drawX, drawY, expandW, expandH);
+      else if (img) ctx.drawImage(img, x, y, w, h);
+    }
+    ctx.restore();
+  }
+
+  /**
+   * 純手作多層立體剪紙互動物件：草叢 / 木箱 / 寶箱 / 試煉門 / 回血泉 / 金幣 / 愛心 / 回歸之門
+   */
+  function drawPaperProp(ctx, type, sx, sy, size, zoneId, seed, nowMs) {
+    const pal = getZonePalette(zoneId);
+    const rng = mulberry32(hashStr(String(seed || type)) ^ 0x9e3779b9);
+    const cx = sx + size / 2;
+    const cy = sy + size / 2;
+    const t = (nowMs || 0) * 0.001;
+
+    if (type === 'bush') {
+      // 地面柔影 + 接觸影
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + pal.shadowRgb + ', 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 6, cy + size * 0.2, size * 0.36, size * 0.2, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const sb = Math.floor(rng() * 8000) + 11;
+      paintPaperLayer(ctx, function () {
+        traceOrganicLobe(ctx, cx, cy + size * 0.05, size * 0.36, size * 0.3, 6, sb, 0.15);
+      }, pal.treeDark, pal, { shadowX: 2.5, shadowY: 3.5, shadowBlur: 4, shadowAlpha: 0.24, lineW: 1.4, rimAlpha: 0.36 });
+
+      paintPaperLayer(ctx, function () {
+        traceOrganicLobe(ctx, cx - 2, cy - size * 0.03, size * 0.27, size * 0.22, 5, sb + 19, 0.16);
+      }, pal.treeMid, pal, { shadowX: 2, shadowY: 3, shadowBlur: 3, shadowAlpha: 0.24, lineW: 1.2, rimAlpha: 0.52 });
+
+      paintPaperLayer(ctx, function () {
+        traceOrganicLobe(ctx, cx - 4, cy - size * 0.09, size * 0.16, size * 0.13, 5, sb + 37, 0.16);
+      }, pal.treeLight, pal, { shadowX: 1.5, shadowY: 2, shadowBlur: 2, shadowAlpha: 0.2, lineW: 1.0, rimAlpha: 0.65 });
+
+      // 2-3 顆迷你剪紙花點 / 漿果
+      if (!pal.darkTheme) {
+        const dotCount = 2 + Math.floor(rng() * 2);
+        for (let i = 0; i < dotCount; i += 1) {
+          const dx = cx + (rng() - 0.5) * size * 0.34;
+          const dy = cy + (rng() - 0.5) * size * 0.24;
+          ctx.save();
+          ctx.fillStyle = pal.lifeColors[i % pal.lifeColors.length];
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      return true;
+    }
+
+    if (type === 'crate') {
+      const bx = sx + size * 0.14;
+      const by = sy + size * 0.18;
+      const bw = size * 0.72;
+      const bh = size * 0.66;
+      const topH = bh * 0.38;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + pal.shadowRgb + ', 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 6, by + bh + 2, bw * 0.56, 10, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 前立面牛皮卡紙
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.roundRect(bx, by + topH, bw, bh - topH, [0, 0, 5, 5]);
+      }, '#A4784B', pal, { shadowX: 2.5, shadowY: 3.5, shadowBlur: 4, shadowAlpha: 0.24, lineW: 1.4 });
+
+      // 上頂面淺牛皮卡紙
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, topH + 3, [5, 5, 2, 2]);
+      }, '#CFA472', pal, { shadowX: 0, shadowY: 2, shadowBlur: 2, shadowAlpha: 0.18, lineW: 1.4, rimAlpha: 0.6 });
+
+      // 十字紙膠帶封條 + 釘點
+      ctx.save();
+      ctx.fillStyle = '#EBD9B4';
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx + bw * 0.42, by + 1, bw * 0.16, bh - 2);
+      ctx.strokeRect(bx + bw * 0.42, by + 1, bw * 0.16, bh - 2);
+      ctx.strokeStyle = pal.ink;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx + 6, by + topH + 6); ctx.lineTo(bx + bw - 6, by + bh - 6);
+      ctx.moveTo(bx + bw - 6, by + topH + 6); ctx.lineTo(bx + 6, by + bh - 6);
+      ctx.stroke();
+      ctx.restore();
+      return true;
+    }
+
+    if (type === 'chest_closed' || type === 'chest_open') {
+      const isOpen = type === 'chest_open';
+      const bx = sx + size * 0.12;
+      const by = sy + size * 0.24;
+      const bw = size * 0.76;
+      const bh = size * 0.58;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + pal.shadowRgb + ', 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 5, by + bh + 2, bw * 0.54, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if (isOpen) {
+        // 掀開的折紙上蓋
+        paintPaperLayer(ctx, function () {
+          ctx.beginPath(); ctx.roundRect(bx + 2, by - bh * 0.38, bw - 4, bh * 0.48, [10, 10, 2, 2]);
+        }, '#7A4C2B', pal, { shadowX: 2, shadowY: 2, shadowBlur: 4, shadowAlpha: 0.24, lineW: 1.4 });
+      }
+
+      // 寶箱箱身
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.roundRect(bx, by + bh * 0.22, bw, bh * 0.78, [3, 3, 6, 6]);
+      }, '#9E6234', pal, { shadowX: 2.5, shadowY: 3.5, shadowBlur: 5, shadowAlpha: 0.28, lineW: 1.5 });
+
+      if (isOpen) {
+        // 暖金內襯
+        ctx.save();
+        ctx.fillStyle = '#E8BE5E';
+        ctx.fillRect(bx + 5, by + bh * 0.25, bw - 10, bh * 0.2);
+        ctx.restore();
+      } else {
+        // 蓋上的圓拱上蓋
+        paintPaperLayer(ctx, function () {
+          ctx.beginPath(); ctx.roundRect(bx - 1, by, bw + 2, bh * 0.42, [12, 12, 3, 3]);
+        }, '#B8763F', pal, { shadowX: 0, shadowY: 2, shadowBlur: 3, shadowAlpha: 0.22, lineW: 1.5, rimAlpha: 0.62 });
+      }
+
+      // 金色卡紙束帶 + 中央鎖扣
+      ctx.save();
+      ctx.fillStyle = '#D9A640';
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(bx + bw * 0.16, by + (isOpen ? bh * 0.22 : 1), 8, isOpen ? bh * 0.76 : bh - 2);
+      ctx.fillRect(bx + bw * 0.84 - 8, by + (isOpen ? bh * 0.22 : 1), 8, isOpen ? bh * 0.76 : bh - 2);
+      if (!isOpen) {
+        ctx.fillStyle = '#F2CE6D';
+        ctx.beginPath(); ctx.roundRect(cx - 8, by + bh * 0.34, 16, 15, 3);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = pal.ink;
+        ctx.beginPath(); ctx.arc(cx, by + bh * 0.34 + 7, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return true;
+    }
+
+    if (type === 'coin') {
+      const flip = 0.42 + 0.58 * Math.abs(Math.cos(t * 3.2 + (seed || 0)));
+      // 小膠片圓墊 + 陰影
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + pal.shadowRgb + ', 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 2, cy + size * 0.3, size * 0.24, size * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(cx, cy);
+      ctx.scale(flip, 1);
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.arc(0, 0, size * 0.34, 0, Math.PI * 2);
+      }, '#DFAA44', pal, { shadowX: 1.5, shadowY: 2.5, shadowBlur: 3, shadowAlpha: 0.24, lineW: 1.4, rimAlpha: 0.7 });
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.arc(0, 0, size * 0.21, 0, Math.PI * 2);
+      }, '#F2D078', pal, { shadowX: 0, shadowY: 0, shadowBlur: 0, shadowAlpha: 0, lineW: 1.0, rimAlpha: 0.5 });
+      ctx.restore();
+      return true;
+    }
+
+    if (type === 'heart') {
+      const pulse = 1 + Math.sin(t * 4.5 + (seed || 0)) * 0.06;
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + pal.shadowRgb + ', 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 2, cy + size * 0.32, size * 0.24, size * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+      const r = size * 0.3;
+      const drawHeart = function (s) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.9 * s);
+        ctx.bezierCurveTo(-r * 1.4 * s, r * 0.2 * s, -r * 1.3 * s, -r * 1.1 * s, 0, -r * 0.35 * s);
+        ctx.bezierCurveTo(r * 1.3 * s, -r * 1.1 * s, r * 1.4 * s, r * 0.2 * s, 0, r * 0.9 * s);
+        ctx.closePath();
+      };
+      paintPaperLayer(ctx, function () { drawHeart(1.0); }, '#C45B47', pal, { shadowX: 1.5, shadowY: 2.5, shadowBlur: 3, shadowAlpha: 0.24, lineW: 1.3, rimAlpha: 0.65 });
+      paintPaperLayer(ctx, function () { drawHeart(0.55); }, '#E08770', pal, { shadowX: 0, shadowY: 0, shadowBlur: 0, shadowAlpha: 0, lineW: 0.8, rimAlpha: 0.5 });
+      ctx.restore();
+      return true;
+    }
+
+    if (type === 'final_gate') {
+      const gx = sx + size * 0.08;
+      const gy = sy + size * 0.06;
+      const gw = size * 0.84;
+      const gh = size * 0.88;
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath();
+        ctx.moveTo(gx, gy + gh);
+        ctx.lineTo(gx, gy + gh * 0.35);
+        ctx.quadraticCurveTo(gx + gw * 0.5, gy - gh * 0.12, gx + gw, gy + gh * 0.35);
+        ctx.lineTo(gx + gw, gy + gh);
+        ctx.closePath();
+      }, '#5A506E', pal, { shadowX: 4, shadowY: 6, shadowBlur: 7, shadowAlpha: 0.34, lineW: 1.6, rimAlpha: 0.4 });
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath();
+        ctx.moveTo(gx + gw * 0.2, gy + gh);
+        ctx.lineTo(gx + gw * 0.2, gy + gh * 0.42);
+        ctx.quadraticCurveTo(gx + gw * 0.5, gy + gh * 0.08, gx + gw * 0.8, gy + gh * 0.42);
+        ctx.lineTo(gx + gw * 0.8, gy + gh);
+        ctx.closePath();
+      }, '#352E44', pal, { shadowX: 0, shadowY: 0, shadowBlur: 0, shadowAlpha: 0, lineW: 1.3, rimAlpha: 0.28 });
+      return true;
+    }
+
+    if (type === 'final_fountain') {
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.ellipse(cx, cy + size * 0.1, size * 0.42, size * 0.3, 0, 0, Math.PI * 2);
+      }, '#C9C0AF', pal, { shadowX: 3, shadowY: 5, shadowBlur: 6, shadowAlpha: 0.28, lineW: 1.5 });
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.ellipse(cx, cy + size * 0.08, size * 0.31, size * 0.21, 0, 0, Math.PI * 2);
+      }, pal.waterMid, pal, { shadowX: 1, shadowY: 2, shadowBlur: 3, shadowAlpha: 0.22, lineW: 1.2 });
+      paintPaperLayer(ctx, function () {
+        ctx.beginPath(); ctx.arc(cx, cy - size * 0.04, size * 0.13, 0, Math.PI * 2);
+      }, '#EAE1CE', pal, { shadowX: 1, shadowY: 2, shadowBlur: 3, shadowAlpha: 0.2, lineW: 1.2 });
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * 課本知識閱讀地標「立體書折疊底座 + 剪紙立牌 + 書籤標籤」
+   */
+  function drawPaperLandmark(ctx, lm, img, lx, ly, lw, lh, isRead, isHover, bob, nowMs, zoneId) {
+    const pal = getZonePalette(zoneId);
+    const rng = mulberry32(hashStr(lm.id || lm.spriteKey));
+    const liftY = isHover ? -3 : 0;
+    const baseFill = isRead ? '#C8DAC2' : '#E9D3A3';
+    const baseBorder = isHover ? '#B85C3A' : (isRead ? '#4C7354' : '#8C622E');
+
+    // 1. 立體書折疊底座（Pop-Up Base Card）
+    paintPaperLayer(ctx, function () {
+      traceDeckledRoundRect(ctx, lx + 3, ly + 4 + liftY, lw - 6, lh - 8, [14, 14, 14, 14], rng, 1.3);
+    }, baseFill, pal, {
+      shadowX: isHover ? 6 : 4,
+      shadowY: isHover ? 8 : 6,
+      shadowBlur: isHover ? 10 : 7,
+      shadowAlpha: isHover ? 0.34 : 0.26,
+      lineW: isHover ? 2.4 : 1.7,
+      rimAlpha: 0.72
+    });
+
+    // 強調外框（hover 或已讀/未讀辨識）
+    ctx.save();
+    ctx.strokeStyle = baseBorder;
+    ctx.lineWidth = isHover ? 3 : 2;
+    ctx.beginPath();
+    ctx.roundRect(lx + 4, ly + 5 + liftY, lw - 8, lh - 10, 13);
+    ctx.stroke();
+
+    // 立體書底座「紙張摺痕虛線」
+    ctx.strokeStyle = pal.ink;
+    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(lx + 14, ly + lh * 0.74 + liftY);
+    ctx.lineTo(lx + lw - 14, ly + lh * 0.74 + liftY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 2. 地標本體剪紙立牌（含斜向投影、奶油白紙邊、厚度與纖維紋理）
+    if (img) {
+      const padIn = 8;
+      drawPaperStandee(
+        ctx,
+        img,
+        'lm_' + (lm.spriteKey || lm.id),
+        lx + padIn,
+        ly + padIn + liftY - 2,
+        lw - padIn * 2,
+        lh - padIn * 2,
+        zoneId,
+        { targetSize: 180, shadowAlpha: 0.28 }
+      );
+    } else {
+      ctx.save();
+      ctx.fillStyle = pal.ink;
+      ctx.font = 'bold 16px "Noto Serif TC", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lm.title || '知識地標', lx + lw / 2, ly + lh / 2 + liftY);
+      ctx.restore();
+    }
+
+    // 3. 手作剪紙書籤小旗（取代數位膠囊標籤）
+    const bx = lx + lw / 2;
+    const by = ly - 10 + liftY + (isRead ? 0 : bob * 0.7);
+    const flagW = 76;
+    const flagH = 24;
+    const flagFill = isRead ? '#587E5E' : '#DFAA44';
+    const flagText = isRead ? '#FBF6EA' : '#3E2514';
+    const flagLabel = isRead ? '✓ 已讀' : '📖 點我';
+
+    paintPaperLayer(ctx, function () {
+      ctx.beginPath();
+      ctx.moveTo(bx - flagW / 2, by - flagH / 2);
+      ctx.lineTo(bx + flagW / 2, by - flagH / 2);
+      ctx.lineTo(bx + flagW / 2, by + flagH / 2);
+      ctx.lineTo(bx, by + flagH / 2 - 4);
+      ctx.lineTo(bx - flagW / 2, by + flagH / 2);
+      ctx.closePath();
+    }, flagFill, pal, { shadowX: 2, shadowY: 3, shadowBlur: 4, shadowAlpha: 0.28, lineW: 1.3, rimAlpha: 0.5 });
+
+    ctx.save();
+    ctx.fillStyle = flagText;
+    ctx.font = 'bold 12.5px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(flagLabel, bx, by - 1);
+    ctx.restore();
+  }
+
   // 自動初始化 UI 卡紙底紋
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', injectCssPaperTexture);
@@ -1308,6 +1843,11 @@
     getPaperTextureCanvas: getPaperTextureCanvas,
     bakeZoneTerrain: bakeZoneTerrain,
     drawWaterOverlay: drawWaterOverlay,
-    drawAtmosphereAndLife: drawAtmosphereAndLife
+    drawAtmosphereAndLife: drawAtmosphereAndLife,
+    getPaperCutout: getPaperCutout,
+    drawPaperCastShadow: drawPaperCastShadow,
+    drawPaperStandee: drawPaperStandee,
+    drawPaperProp: drawPaperProp,
+    drawPaperLandmark: drawPaperLandmark
   };
 })();

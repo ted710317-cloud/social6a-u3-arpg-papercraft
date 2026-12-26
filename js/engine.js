@@ -8364,7 +8364,9 @@
         const open = isFinalGateOpen(g.segment);
         ctx.save();
         if (open) ctx.globalAlpha = 0.22;
-        if (gateImg) ctx.drawImage(gateImg, gx - DRAW_TILE * 0.25, gy - DRAW_TILE * 0.35, DRAW_TILE * 1.5, DRAW_TILE * 1.5);
+        if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperProp) {
+          window.U3_PAPERCRAFT.drawPaperProp(ctx, 'final_gate', gx - DRAW_TILE * 0.25, gy - DRAW_TILE * 0.35, DRAW_TILE * 1.5, state.zoneId, 'gate_' + g.segment, nowMs);
+        } else if (gateImg) ctx.drawImage(gateImg, gx - DRAW_TILE * 0.25, gy - DRAW_TILE * 0.35, DRAW_TILE * 1.5, DRAW_TILE * 1.5);
         else {
           ctx.fillStyle = open ? 'rgba(16, 185, 129, 0.25)' : '#3A3350';
           ctx.fillRect(gx + 6, gy + 4, DRAW_TILE - 12, DRAW_TILE - 8);
@@ -8406,7 +8408,9 @@
         ctx.beginPath();
         ctx.ellipse(fx + DRAW_TILE / 2, fy + DRAW_TILE - 6, DRAW_TILE * 0.5, DRAW_TILE * 0.16, 0, 0, Math.PI * 2);
         ctx.fill();
-        if (fountainImg) ctx.drawImage(fountainImg, fx - DRAW_TILE * 0.3, fy - DRAW_TILE * 0.55 + bobF * 0.3, DRAW_TILE * 1.6, DRAW_TILE * 1.6);
+        if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperProp) {
+          window.U3_PAPERCRAFT.drawPaperProp(ctx, 'final_fountain', fx - DRAW_TILE * 0.3, fy - DRAW_TILE * 0.55 + bobF * 0.3, DRAW_TILE * 1.6, state.zoneId, 'fountain_' + rs.x + '_' + rs.y, nowMs);
+        } else if (fountainImg) ctx.drawImage(fountainImg, fx - DRAW_TILE * 0.3, fy - DRAW_TILE * 0.55 + bobF * 0.3, DRAW_TILE * 1.6, DRAW_TILE * 1.6);
         else {
           ctx.font = '34px sans-serif';
           ctx.textAlign = 'center';
@@ -8465,12 +8469,15 @@
       ctx.restore();
     }
 
-    // 3. 可砍草叢 / 木箱 / 繞路寶箱
+    // 3. 可砍草叢 / 木箱 / 繞路寶箱（全面立體剪紙化）
     const propsArt = art.PROP_SPRITES || {};
     state.zoneProps.forEach(function (p) {
       if (p.cut) return;
       const sx = Math.round((p.x - camX) * DRAW_TILE);
       const sy = Math.round((p.y - camY) * DRAW_TILE);
+      if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperProp && window.U3_PAPERCRAFT.drawPaperProp(ctx, p.type, sx, sy, DRAW_TILE, state.zoneId, p.id || (p.x + '_' + p.y), nowMs)) {
+        return;
+      }
       const img = getLoadedImg(propsArt[p.type]);
       if (img) ctx.drawImage(img, sx + 6, sy + 6, DRAW_TILE - 12, DRAW_TILE - 12);
       else {
@@ -8484,7 +8491,11 @@
     state.zoneChests.forEach(function (c) {
       const sx = Math.round((c.x - camX) * DRAW_TILE);
       const sy = Math.round((c.y - camY) * DRAW_TILE);
-      const img = getLoadedImg(propsArt[c.opened ? 'chest_open' : 'chest_closed']);
+      const cType = c.opened ? 'chest_open' : 'chest_closed';
+      if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperProp && window.U3_PAPERCRAFT.drawPaperProp(ctx, cType, sx, sy, DRAW_TILE, state.zoneId, c.id || (c.x + '_' + c.y), nowMs)) {
+        return;
+      }
+      const img = getLoadedImg(propsArt[cType]);
       if (img) ctx.drawImage(img, sx + 6, sy + 6, DRAW_TILE - 12, DRAW_TILE - 12);
       else {
         ctx.fillStyle = c.opened ? '#64748B' : '#F59E0B';
@@ -8492,7 +8503,7 @@
       }
     });
 
-    // 4. 課本知識地標
+    // 4. 課本知識地標（全面立體書底座 + 剪紙立牌 + 書籤標籤）
     const bob = Math.sin(nowMs * 0.005) * 4;
     state.zoneLandmarks.forEach(function (lm) {
       const lx = Math.round((lm.tileX - camX) * DRAW_TILE);
@@ -8503,6 +8514,11 @@
 
       const isRead = !!state.readLandmarks[lm.id];
       const isHover = state.hoverLandmarkId === lm.id;
+      const img = getLoadedImg(art.LANDMARK_SPRITES && art.LANDMARK_SPRITES[lm.spriteKey]);
+      if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperLandmark) {
+        window.U3_PAPERCRAFT.drawPaperLandmark(ctx, lm, img, lx, ly, lw, lh, isRead, isHover, bob, nowMs, state.zoneId);
+        return;
+      }
       ctx.save();
       ctx.strokeStyle = isHover ? '#FACC15' : (isRead ? 'rgba(76, 217, 123, 0.7)' : 'rgba(245, 198, 59, 0.85)');
       ctx.lineWidth = isHover ? 4 : 2.5;
@@ -8512,7 +8528,6 @@
       ctx.fill();
       ctx.stroke();
 
-      const img = getLoadedImg(art.LANDMARK_SPRITES && art.LANDMARK_SPRITES[lm.spriteKey]);
       if (img) ctx.drawImage(img, lx + 4, ly + 4, lw - 8, lh - 8);
       else {
         ctx.fillStyle = '#FFFDF7';
@@ -8536,19 +8551,23 @@
       ctx.restore();
     });
 
-    // 5. 9 組高畫質 NPC
+    // 5. 9 組高畫質 NPC（立體書紙偶立牌 + 斜向投影）
     state.zoneNpcs.forEach(function (n) {
       const nx = Math.round((n.x - camX) * DRAW_TILE);
       const ny = Math.round((n.y - camY) * DRAW_TILE);
       const drawSize = Math.round(DRAW_TILE * 1.42);
       const ox = nx + (DRAW_TILE - drawSize) / 2;
       const oy = ny + (DRAW_TILE - drawSize) + 4;
-      ctx.fillStyle = (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.getShadowFill(state.zoneId, 0.3)) || 'rgba(0,0,0,0.32)';
-      ctx.beginPath();
-      ctx.ellipse(nx + DRAW_TILE / 2, ny + DRAW_TILE - 6, 24, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
       const img = getLoadedImg(art.NPC_SPRITES && art.NPC_SPRITES[n.spriteKey]);
-      if (img) ctx.drawImage(img, ox, oy, drawSize, drawSize);
+      if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperStandee && img) {
+        window.U3_PAPERCRAFT.drawPaperStandee(ctx, img, 'npc_' + n.spriteKey, ox, oy, drawSize, drawSize, state.zoneId, { targetSize: 156 });
+      } else {
+        ctx.fillStyle = (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.getShadowFill(state.zoneId, 0.3)) || 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(nx + DRAW_TILE / 2, ny + DRAW_TILE - 6, 24, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (img) ctx.drawImage(img, ox, oy, drawSize, drawSize);
+      }
       if (Math.hypot(n.x - state.px, n.y - state.py) <= 1.6) {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 16px sans-serif';
@@ -8557,11 +8576,14 @@
       }
     });
 
-    // 6. 掉落物（愛心／金幣）
+    // 6. 掉落物（雙層剪紙金幣／愛心）
     const coinFrame = Math.floor(nowMs / 240) % 2;
-    state.drops.forEach(function (dr) {
+    state.drops.forEach(function (dr, drIdx) {
       const dx = Math.round((dr.x - camX) * DRAW_TILE) + 18;
       const dy = Math.round((dr.y - camY) * DRAW_TILE) + 18 + Math.sin(nowMs * 0.008) * 3;
+      if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperProp && window.U3_PAPERCRAFT.drawPaperProp(ctx, dr.kind, dx, dy, 44, state.zoneId, drIdx + 1, nowMs)) {
+        return;
+      }
       const key = dr.kind === 'coin' ? ('coin_' + coinFrame) : dr.kind;
       const img = getLoadedImg(propsArt[key]);
       if (img) ctx.drawImage(img, dx, dy, 44, 44);
@@ -8799,18 +8821,33 @@
         ctx.restore();
       }
       ctx.save();
+      let monAlpha = 1;
+      let monFilter = '';
       if (isPhantomMonster(m)) {
-        ctx.globalAlpha = 0.62;
-        ctx.filter = 'saturate(0.55) brightness(0.88) hue-rotate(215deg)';
+        monAlpha = 0.62;
+        monFilter = 'saturate(0.55) brightness(0.88) hue-rotate(215deg)';
       }
-      if (nowMs < m.flashUntil) ctx.filter = 'brightness(3)';
-      else if (isSlowed) ctx.filter = 'hue-rotate(15deg) saturate(1.25) brightness(1.12)';
-      if (img) ctx.drawImage(img, ox, oy, size, size);
-      else {
-        ctx.fillStyle = m.noQuiz ? '#22C55E' : (m.isBoss ? '#EF4444' : '#8B5CF6');
-        ctx.beginPath();
-        ctx.arc(mx + DRAW_TILE / 2, my + DRAW_TILE / 2, size * 0.35, 0, Math.PI * 2);
-        ctx.fill();
+      if (nowMs < m.flashUntil) monFilter = 'brightness(3)';
+      else if (isSlowed) monFilter = 'hue-rotate(15deg) saturate(1.25) brightness(1.12)';
+      if (img && window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperStandee) {
+        window.U3_PAPERCRAFT.drawPaperStandee(
+          ctx,
+          img,
+          'mon_' + (m.def.spriteKey || m.def.id),
+          ox, oy, size, size,
+          state.zoneId,
+          { targetSize: isGiantBoss ? 192 : 148, alpha: monAlpha, filter: monFilter || undefined }
+        );
+      } else {
+        if (monAlpha !== 1) ctx.globalAlpha = monAlpha;
+        if (monFilter) ctx.filter = monFilter;
+        if (img) ctx.drawImage(img, ox, oy, size, size);
+        else {
+          ctx.fillStyle = m.noQuiz ? '#22C55E' : (m.isBoss ? '#EF4444' : '#8B5CF6');
+          ctx.beginPath();
+          ctx.arc(mx + DRAW_TILE / 2, my + DRAW_TILE / 2, size * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
 
@@ -9208,24 +9245,44 @@
       const hx = Math.round((state.px - camX) * DRAW_TILE + (DRAW_TILE - drawSize) / 2 + (isSlashing ? state.slashAnim.dx * lungePx : 0));
       const hy = Math.round((state.py - camY) * DRAW_TILE + (DRAW_TILE - drawSize) + 4 + walkBob + (isSlashing ? state.slashAnim.dy * lungePx : 0));
 
-      ctx.save();
-      ctx.fillStyle = (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.getShadowFill(state.zoneId, 0.32)) || 'rgba(0,0,0,0.34)';
-      ctx.beginPath();
-      ctx.ellipse((state.px - camX) * DRAW_TILE + DRAW_TILE / 2, (state.py - camY) * DRAW_TILE + DRAW_TILE - 6, 26, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      drawCivicAuraBadges(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, false);
-      drawAuraOrbit(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, false);
-      ctx.save();
-      ctx.translate(hx + drawSize / 2, hy + drawSize);
-      if (tilt) ctx.rotate(tilt);
-      if (isHeroHitFlash) ctx.filter = 'brightness(1.85) sepia(1) saturate(6) hue-rotate(-50deg)';
-      ctx.drawImage(heroSprite, -drawSize / 2, -drawSize, drawSize, drawSize);
-      if (isHeroHitFlash) ctx.filter = 'none';
-      ctx.restore();
+      if (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.drawPaperStandee) {
+        drawCivicAuraBadges(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, false);
+        drawAuraOrbit(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, false);
+        const hCacheKey = 'hero_' + ((state.heroBuild && state.heroBuild.heroId) || 'zhen') + '_' + state.dir + '_' + JSON.stringify(state.equipped || {});
+        window.U3_PAPERCRAFT.drawPaperStandee(
+          ctx,
+          heroSprite,
+          hCacheKey,
+          hx, hy, drawSize, drawSize,
+          state.zoneId,
+          {
+            targetSize: 164,
+            rotate: tilt || 0,
+            filter: isHeroHitFlash ? 'brightness(1.85) sepia(1) saturate(6) hue-rotate(-50deg)' : undefined
+          }
+        );
+        drawCivicAuraBadges(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, true);
+        drawAuraOrbit(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, true);
+      } else {
+        ctx.save();
+        ctx.fillStyle = (window.U3_PAPERCRAFT && window.U3_PAPERCRAFT.getShadowFill(state.zoneId, 0.32)) || 'rgba(0,0,0,0.34)';
+        ctx.beginPath();
+        ctx.ellipse((state.px - camX) * DRAW_TILE + DRAW_TILE / 2, (state.py - camY) * DRAW_TILE + DRAW_TILE - 6, 26, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        drawCivicAuraBadges(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, false);
+        drawAuraOrbit(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, false);
+        ctx.save();
+        ctx.translate(hx + drawSize / 2, hy + drawSize);
+        if (tilt) ctx.rotate(tilt);
+        if (isHeroHitFlash) ctx.filter = 'brightness(1.85) sepia(1) saturate(6) hue-rotate(-50deg)';
+        ctx.drawImage(heroSprite, -drawSize / 2, -drawSize, drawSize, drawSize);
+        if (isHeroHitFlash) ctx.filter = 'none';
+        ctx.restore();
 
-      drawCivicAuraBadges(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, true);
-      drawAuraOrbit(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, true);
+        drawCivicAuraBadges(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, true);
+        drawAuraOrbit(ctx, hx + drawSize / 2, hy + drawSize * 0.52, drawSize, nowMs, true);
+      }
     }
     if (heroSprite && !heroDrawVisible) {
       // 無敵閃爍隱藏幀：仍畫後層徽章避免光環閃爍消失
