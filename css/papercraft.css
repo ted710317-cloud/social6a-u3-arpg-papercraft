@@ -1,0 +1,559 @@
+/* ==========================================================================
+   《社會勇者傳說》立體紙雕繪本版（Papercraft Edition）主題樣式表
+   載入順序：位於 css/styles.css 之後，保留所有 RWD 斷點與排版結構，
+   將背景、掌機握把、視窗與按鈕全面轉化為啞光纖維卡紙與立體剪紙層次質感。
+   ========================================================================== */
+
+:root {
+  --pc-ink: #472E1E;
+  --pc-ink-soft: #6B4A34;
+  --pc-page: #EFE0C2;
+  --pc-page-light: #F4EAD6;
+  --pc-core: #FBF6EA;
+  --pc-edge: #D1BA90;
+  --pc-accent: #A95232;
+  --pc-accent-deep: #853C22;
+  --pc-gold: #C88C2E;
+  --pc-gold-bright: #DFAA44;
+  --pc-sage: #6E8F78;
+  --pc-sage-deep: #4E6C57;
+  --pc-terracotta: #C2654A;
+  --pc-terracotta-deep: #964832;
+  --pc-wood: #2D2018;
+  --pc-wood-deep: #1E140E;
+
+  /* 覆寫原版關鍵色票變數（維持高可讀對比） */
+  --dq-bg: #EFE0C2;
+  --dq-bg-soft: #E5D2AE;
+  --dq-border: #472E1E;
+  --dq-gold: #B87D24;
+  --dq-gold-bright: #8A5312;
+  --dq-warn: #B87D24;
+  --dq-danger: #B33B2A;
+  --dq-success: #2F7A4D;
+  --tech-teal: #5B8675;
+  --tech-teal-dark: #3F6355;
+  --tech-sky: #4D7C94;
+  --tech-coral: #BA5A42;
+
+  --pc-cut:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.78),
+    0 0 0 1px rgba(71, 46, 30, 0.72),
+    1px 1px 0 1px rgba(71, 46, 30, 0.68);
+  --pc-contact: 2px 3px 2px rgba(56, 34, 20, 0.36);
+  --pc-cast: 6px 10px 18px rgba(42, 24, 14, 0.28);
+
+  --paper-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85 .55' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .15 .35 0 0 0 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   1. 全域多層立體紙雕繪本背景（山巒、雲朵、剪紙層次）
+   ========================================================================== */
+body {
+  color: var(--pc-ink);
+  background-color: var(--pc-wood);
+  background-image:
+    radial-gradient(ellipse 90% 60% at 18% 8%, rgba(214, 168, 102, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 80% 50% at 86% 12%, rgba(110, 143, 120, 0.14) 0%, transparent 58%),
+    linear-gradient(180deg, #35251B 0%, #271B13 55%, #1B120C 100%);
+  position: relative;
+}
+
+.papercraft-bg-diorama {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.papercraft-bg-diorama svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rpg-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   2. 繪本木框 × 美術卡紙掌機外殼與握把
+   ========================================================================== */
+.switch-console {
+  border-radius: 26px;
+  border: 2px solid rgba(244, 234, 214, 0.25);
+  box-shadow:
+    0 0 0 1px rgba(42, 24, 14, 0.8),
+    0 24px 52px rgba(20, 11, 6, 0.68),
+    inset 0 2px 0 rgba(251, 246, 234, 0.18);
+}
+
+.joycon-left {
+  background-image: var(--paper-tex), linear-gradient(180deg, #7A9B83 0%, #61826B 52%, #476450 100%);
+  background-blend-mode: multiply, normal;
+  border-right: 3px solid #352216;
+  border-radius: 24px 0 0 24px;
+  box-shadow:
+    inset 2px 2px 0 rgba(251, 246, 234, 0.32),
+    inset -3px -3px 8px rgba(42, 24, 14, 0.28);
+}
+
+.joycon-right {
+  background-image: var(--paper-tex), linear-gradient(180deg, #D17458 0%, #B95D43 52%, #92432F 100%);
+  background-blend-mode: multiply, normal;
+  border-left: 3px solid #352216;
+  border-radius: 0 24px 24px 0;
+  box-shadow:
+    inset -2px 2px 0 rgba(251, 246, 234, 0.28),
+    inset 3px -3px 8px rgba(42, 24, 14, 0.28);
+}
+
+.joycon-rail-badge {
+  background: var(--pc-page-light);
+  color: var(--pc-ink);
+  border: 1.5px solid var(--pc-ink);
+  box-shadow: 1px 2px 0 rgba(56, 34, 20, 0.35);
+}
+
+.joycon-btn,
+.joycon-mini-btn {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page);
+  color: var(--pc-ink);
+  border: 2px solid var(--pc-ink);
+  border-radius: 6px 8px 6px 9px;
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.8),
+    1px 2px 0 var(--pc-edge),
+    2px 4px 4px rgba(42, 24, 14, 0.38);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.joycon-btn:hover,
+.joycon-mini-btn:hover {
+  background-color: var(--pc-page-light);
+  border-color: var(--pc-accent-deep);
+  transform: translateY(-1px);
+}
+
+.joycon-btn:active,
+.joycon-mini-btn:active {
+  transform: translate(1px, 2px);
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.6),
+    0 0 0 var(--pc-edge),
+    1px 1px 1px rgba(42, 24, 14, 0.38);
+}
+
+.joycon-prompt-pill {
+  background: rgba(244, 234, 214, 0.88);
+  color: var(--pc-ink);
+  border: 1.5px solid rgba(71, 46, 30, 0.55);
+  box-shadow: 1px 2px 2px rgba(42, 24, 14, 0.25);
+}
+
+/* 類比搖桿紙雕質感 */
+.analog-base {
+  background: radial-gradient(circle, #D8C5A2 0%, #BFA780 68%, #9D835C 100%);
+  border: 3px solid var(--pc-ink);
+  box-shadow: inset 0 6px 12px rgba(56, 34, 20, 0.45), 0 3px 6px rgba(42, 24, 14, 0.32);
+}
+.analog-base::before { border-color: rgba(71, 46, 30, 0.32); }
+.analog-dir-indicator { color: rgba(71, 46, 30, 0.55); }
+.analog-dir-indicator.is-active { color: var(--pc-accent); text-shadow: none; }
+
+.analog-knob {
+  background: radial-gradient(circle at 35% 32%, #FBF6EA 0%, #E6D3B0 55%, #C8B088 100%);
+  border: 2px solid var(--pc-ink);
+  box-shadow: inset 0 0 0 5px rgba(158, 126, 86, 0.24), 2px 4px 8px rgba(56, 34, 20, 0.42);
+}
+
+.skill-aim-pad {
+  background: radial-gradient(circle, rgba(239, 224, 194, 0.92) 0%, rgba(214, 193, 156, 0.92) 70%, rgba(182, 158, 120, 0.95) 100%);
+  border: 3px solid var(--pc-ink);
+  box-shadow: inset 0 6px 12px rgba(56, 34, 20, 0.32), 0 3px 6px rgba(42, 24, 14, 0.3);
+}
+.skill-aim-pad::before { border-color: rgba(71, 46, 30, 0.28); }
+
+/* 中央立體書內頁底框 */
+.switch-screen {
+  background: #38271C;
+  border-top: 8px solid #2A1C13;
+  border-bottom: 8px solid #2A1C13;
+}
+
+.game-viewport {
+  border-radius: 10px;
+  border: 2px solid rgba(71, 46, 30, 0.72);
+  box-shadow: inset 0 0 0 2px rgba(244, 234, 214, 0.22), 0 6px 16px rgba(20, 11, 6, 0.5);
+  background: #C8D3A4;
+}
+
+/* ==========================================================================
+   3. 卡紙視窗、HUD、按鈕與文字（高對比深棕墨色，絕不用純黑/純白）
+   ========================================================================== */
+.dq-window {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page);
+  color: var(--pc-ink);
+  border: 2.5px solid var(--pc-ink);
+  border-radius: 8px 11px 9px 12px;
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.8),
+    inset 0 0 0 3px rgba(184, 125, 36, 0.42),
+    2px 3px 0 var(--pc-edge),
+    4px 7px 14px rgba(42, 24, 14, 0.32);
+}
+
+.dq-window-title {
+  color: var(--pc-accent-deep);
+  text-shadow: none;
+}
+
+.dq-cursor {
+  color: var(--pc-accent);
+}
+
+.rpg-title {
+  color: var(--pc-ink) !important;
+  font-family: var(--font-serif);
+}
+
+.zone-pill,
+.timer-pill,
+.top-mini-pill {
+  background: var(--pc-page-light);
+  color: var(--pc-ink);
+  border: 1.5px solid var(--pc-ink);
+  box-shadow: 1px 2px 0 rgba(71, 46, 30, 0.25);
+}
+
+.top-mini-pill:hover {
+  background: var(--pc-core);
+  border-color: var(--pc-accent);
+}
+
+/* 頂部 HUD 狀態列 */
+.zelda-hud {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page-light);
+  color: var(--pc-ink);
+}
+
+.zelda-item-frame {
+  background: var(--pc-page);
+  border: 2px solid var(--pc-ink);
+  box-shadow: inset 1px 1px 0 rgba(251, 246, 234, 0.7), 1px 2px 0 rgba(71, 46, 30, 0.28);
+}
+
+.zelda-magic-label,
+.zelda-life-title,
+.zelda-hp-num,
+.z-counter,
+.z-exp-num {
+  color: var(--pc-ink) !important;
+}
+
+.zelda-magic-track,
+.z-exp-track {
+  background: rgba(71, 46, 30, 0.16);
+  border: 1.5px solid var(--pc-ink);
+}
+
+.zelda-magic-fill {
+  background: linear-gradient(90deg, #C98C2E 0%, #DFB14B 100%);
+}
+
+.z-exp-fill {
+  background: linear-gradient(90deg, #5F8A70 0%, #86AE8D 100%);
+}
+
+/* 通用按鈕：按壓時卡紙貼合紙面 */
+.dq-btn {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page-light);
+  color: var(--pc-ink);
+  border: 2px solid var(--pc-ink);
+  border-radius: 5px 8px 6px 8px;
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.78),
+    1px 2px 0 var(--pc-edge),
+    2px 4px 5px rgba(42, 24, 14, 0.28);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.dq-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: var(--pc-core);
+  filter: none;
+}
+
+.dq-btn:active:not(:disabled) {
+  transform: translate(1px, 2px);
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.6),
+    0 0 0 var(--pc-edge),
+    1px 1px 1px rgba(42, 24, 14, 0.32);
+}
+
+.dq-btn:disabled {
+  opacity: 0.48;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dq-btn-primary {
+  background-image: var(--paper-tex), linear-gradient(180deg, #B85C3A 0%, #9E492A 100%);
+  background-blend-mode: multiply, normal;
+  color: var(--pc-core) !important;
+  border-color: #4D2214;
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.35),
+    1px 2px 0 #70301A,
+    2px 4px 6px rgba(42, 24, 14, 0.35);
+}
+
+.dq-btn-primary:hover:not(:disabled) {
+  background-image: var(--paper-tex), linear-gradient(180deg, #C46845 0%, #A95232 100%);
+  color: var(--pc-core) !important;
+}
+
+.dq-btn-gold {
+  background-image: var(--paper-tex), linear-gradient(180deg, #DFAC4A 0%, #C78E2E 100%);
+  background-blend-mode: multiply, normal;
+  color: var(--pc-ink) !important;
+  border-color: #5C3A14;
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.55),
+    1px 2px 0 #8F611A,
+    2px 4px 6px rgba(42, 24, 14, 0.3);
+}
+
+.dq-btn-papercraft-preview {
+  background-image: var(--paper-tex), linear-gradient(180deg, #6E947A 0%, #52755D 100%);
+  background-blend-mode: multiply, normal;
+  color: var(--pc-core) !important;
+  border: 2px solid #2E4836;
+  font-weight: 800;
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.38),
+    1px 2px 0 #35503D,
+    3px 5px 8px rgba(34, 48, 36, 0.35);
+}
+
+.dq-btn-papercraft-preview:hover:not(:disabled) {
+  background-image: var(--paper-tex), linear-gradient(180deg, #79A085 0%, #5C8168 100%);
+  color: var(--pc-core) !important;
+}
+
+/* 輸入框 */
+.dq-input {
+  background: var(--pc-core);
+  color: var(--pc-ink);
+  border: 2px solid rgba(71, 46, 30, 0.62);
+  box-shadow: inset 1px 2px 4px rgba(71, 46, 30, 0.14);
+}
+.dq-input::placeholder { color: rgba(107, 74, 52, 0.58); }
+.dq-input:focus {
+  border-color: var(--pc-accent);
+  box-shadow: 0 0 0 3px rgba(169, 82, 50, 0.22);
+}
+
+/* ==========================================================================
+   4. 標題登入覆蓋層、紙雕標籤、彈窗與對話框
+   ========================================================================== */
+.title-overlay {
+  background: rgba(45, 30, 20, 0.52);
+  backdrop-filter: blur(2px);
+}
+
+.cover-title-card {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page);
+  color: var(--pc-ink);
+}
+
+.cover-hero-banner {
+  border-bottom: 2.5px solid var(--pc-ink);
+  position: relative;
+}
+
+.papercraft-edition-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  background-image: var(--paper-tex), linear-gradient(180deg, #FBF6EA 0%, #EFE0C2 100%);
+  background-blend-mode: multiply, normal;
+  color: var(--pc-accent-deep);
+  border: 2px solid var(--pc-ink);
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  transform: rotate(3deg);
+  box-shadow: 2px 4px 8px rgba(42, 24, 14, 0.42);
+  z-index: 4;
+}
+
+.cover-top-badges {
+  background: var(--pc-page-light);
+  border-bottom: 1.5px dashed rgba(71, 46, 30, 0.35);
+  color: var(--pc-ink-soft);
+}
+
+.cover-top-badges .cover-unit-sub {
+  color: var(--pc-ink) !important;
+  font-weight: 700;
+}
+
+.cover-top-badges .zone-pill {
+  background: var(--pc-page) !important;
+  color: var(--pc-ink) !important;
+  border: 1.5px solid var(--pc-ink) !important;
+}
+
+.cover-lobby-body {
+  color: var(--pc-ink);
+}
+
+.cover-subtitle,
+.lobby-label,
+.reroll-hint-note,
+.slot-room-sub {
+  color: var(--pc-ink) !important;
+}
+
+.login-mode-tab {
+  background: var(--pc-page-light);
+  color: var(--pc-ink-soft);
+  border: 1.5px solid rgba(71, 46, 30, 0.45);
+}
+
+.login-mode-tab.is-active {
+  background: var(--pc-accent);
+  color: var(--pc-core);
+  border-color: var(--pc-ink);
+}
+
+.login-error-msg {
+  background: rgba(179, 59, 42, 0.14);
+  color: #7E2014;
+  border: 1.5px solid #B33B2A;
+}
+
+/* 進區紙條橫幅 */
+.zone-banner {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page-light);
+  color: var(--pc-ink);
+  border: 2.5px solid var(--pc-ink);
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.85),
+    3px 6px 14px rgba(42, 24, 14, 0.38);
+  font-family: var(--font-serif);
+}
+
+/* 裝備卡、分區傳送卡、彈窗 */
+.modal-box,
+.landmark-card,
+.dialog-box,
+.battle-panel,
+.equip-card,
+.slot-card {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page-light);
+  color: var(--pc-ink) !important;
+  border: 2px solid var(--pc-ink);
+  box-shadow:
+    inset 1px 1px 0 rgba(251, 246, 234, 0.78),
+    2px 4px 10px rgba(42, 24, 14, 0.28);
+}
+
+.equip-card * {
+  color: inherit;
+}
+
+.equip-card.is-equipped {
+  background-color: #E3ECD8;
+  border-color: #3D6949;
+}
+
+.lb-tab {
+  background: var(--pc-page);
+  color: var(--pc-ink);
+  border: 1.5px solid rgba(71, 46, 30, 0.55);
+}
+
+.lb-tab.is-active {
+  background: var(--pc-accent);
+  color: var(--pc-core);
+  border-color: var(--pc-ink);
+}
+
+/* 手機抽屜 */
+.mobile-menu-drawer {
+  background-image: var(--paper-tex);
+  background-color: var(--pc-page);
+  border: 2px solid var(--pc-ink);
+  box-shadow: 4px 8px 18px rgba(42, 24, 14, 0.42);
+}
+
+.mobile-menu-item {
+  background: var(--pc-page-light);
+  color: var(--pc-ink);
+  border: 1.5px solid rgba(71, 46, 30, 0.45);
+}
+
+/* 紙雕預覽列（頂部快捷切換區條，可收合或關閉） */
+.papercraft-preview-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  margin-bottom: 2px;
+  background-image: var(--paper-tex);
+  background-color: #E7F0E4;
+  color: #2B4534;
+  border: 2px solid #3D634A;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 2px 3px 6px rgba(42, 24, 14, 0.22);
+}
+
+.papercraft-preview-strip .pc-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.papercraft-preview-strip button {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--pc-core);
+  color: #2B4534;
+  border: 1.5px solid #3D634A;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.papercraft-preview-strip button:hover {
+  background: #3D634A;
+  color: var(--pc-core);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joycon-btn,
+  .joycon-mini-btn,
+  .dq-btn,
+  .papercraft-edition-stamp {
+    transition: none !important;
+    animation: none !important;
+  }
+}

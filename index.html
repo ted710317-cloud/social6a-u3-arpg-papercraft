@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>《社會勇者傳說》立體紙雕繪本版｜The Legend of Social Studies Heroes</title>
+  <meta name="description" content="The Legend of Social Studies Heroes — 國小六上社會第三單元「迎向科技發展新挑戰」探索式複習 ARPG 立體紙雕繪本版：12大紙雕分區背景、纖維卡紙質感、層疊剪紙森林與動態紙雕生態">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235B8675'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23DFAA44' stroke-width='2.5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='30' font-weight='bold' fill='%23FBF6EA' font-family='sans-serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css?v=20261223g">
+  <link rel="stylesheet" href="css/papercraft.css?v=20261226p">
+
+  <!-- Firebase JS SDK v10 compat（跨裝置學生存檔＋教師進度面板） -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <!-- QR Code 生成套件（選配：離線存檔碼掃描） -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <!-- 題庫、世界內容、美術清單、紙雕渲染模組與核心模組 -->
+  <script defer src="data/questions.js"></script>
+  <script defer src="data/world_content.js?v=20261224d"></script>
+  <script defer src="js/art_manifest.js?v=20261223j"></script>
+  <script defer src="js/maps.js?v=20261220s"></script>
+  <script defer src="js/papercraft_renderer.js?v=20261226p"></script>
+  <script defer src="js/save.js?v=20261226a"></script>
+  <script defer src="js/engine.js?v=20261226p"></script>
+</head>
+<body>
+  <!-- 全螢幕多層立體紙雕繪本背景（山巒、雲朵、柔和世界色陰影） -->
+  <div class="papercraft-bg-diorama" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="pcBgShadow" x="-10%" y="-10%" width="125%" height="130%">
+          <feDropShadow dx="0" dy="-6" stdDeviation="12" flood-color="#140B06" flood-opacity="0.45"/>
+        </filter>
+        <filter id="pcCloudShadow" x="-15%" y="-15%" width="130%" height="140%">
+          <feDropShadow dx="4" dy="8" stdDeviation="8" flood-color="#1A0F08" flood-opacity="0.32"/>
+        </filter>
+      </defs>
+      <!-- 遠方柔雲剪紙 -->
+      <g filter="url(#pcCloudShadow)" opacity="0.55">
+        <path d="M90,145 Q130,90 195,112 Q245,68 310,110 Q365,105 385,150 Q380,170 355,172 L110,172 Q82,168 90,145 Z" fill="#D6C3A1" stroke="#5A3A28" stroke-width="1.5"/>
+        <path d="M1190,120 Q1230,72 1285,92 Q1335,52 1395,90 Q1455,86 1475,130 Q1470,148 1445,150 L1215,150 Q1185,146 1190,120 Z" fill="#C9B694" stroke="#5A3A28" stroke-width="1.5"/>
+        <path d="M580,82 Q615,48 665,62 Q705,36 750,64 Q790,62 802,90 L595,96 Q574,94 580,82 Z" fill="#C4B08D" stroke="#5A3A28" stroke-width="1.2"/>
+      </g>
+      <!-- 遠山剪紙層（鼠尾草灰綠） -->
+      <path filter="url(#pcBgShadow)" d="M-20,560 Q180,380 410,490 T880,450 T1320,500 T1630,400 L1630,920 L-20,920 Z" fill="#4B5D4E" stroke="#FBF6EA" stroke-opacity="0.22" stroke-width="2"/>
+      <!-- 中山剪紙層（暖橄欖綠） -->
+      <path filter="url(#pcBgShadow)" d="M-20,650 Q230,490 500,595 T1020,555 T1630,610 L1630,920 L-20,920 Z" fill="#3D4C3E" stroke="#FBF6EA" stroke-opacity="0.18" stroke-width="2"/>
+      <!-- 近景丘陵剪紙層（暖胡桃木棕） -->
+      <path filter="url(#pcBgShadow)" d="M-20,745 Q290,610 620,715 T1220,680 T1630,735 L1630,920 L-20,920 Z" fill="#35251A" stroke="#FBF6EA" stroke-opacity="0.14" stroke-width="2"/>
+      <!-- 前景剪紙樹葉角飾 -->
+      <g filter="url(#pcCloudShadow)" opacity="0.88">
+        <path d="M-25,840 Q65,730 140,795 Q110,855 15,890 Z" fill="#5A7557" stroke="#2D1D14" stroke-width="2"/>
+        <path d="M1625,830 Q1530,720 1455,785 Q1485,848 1585,890 Z" fill="#546D52" stroke="#2D1D14" stroke-width="2"/>
+      </g>
+    </svg>
+  </div>
+  <div class="rpg-shell">
+    <div class="switch-console">
+      <div class="orientation-hint" role="note">
+        📱 建議將裝置橫拿，體驗 Switch 掌機雙手握持與類比搖桿手感！
+      </div>
+
+      <!-- 左側 Joy-Con 握把（科技青綠） -->
+      <aside class="joycon-left" aria-label="左側握把：圖鑑、裝備與類比搖桿">
+        <div class="joycon-rail-badge">L・607TECH</div>
+
+        <div class="joycon-util-stack">
+          <button type="button" class="joycon-btn" id="audioToggleBtn" aria-label="切換 16-bit 音效">🔊 音效開</button>
+          <button type="button" class="joycon-btn" id="openCodexBtn">📖 圖鑑 (0/18)</button>
+        </div>
+
+        <div class="analog-joystick">
+          <div class="analog-base" id="analogBase" role="application" aria-label="類比式方向搖桿">
+            <span class="analog-dir-indicator dir-up" id="analogDirUp" aria-hidden="true">▲</span>
+            <span class="analog-dir-indicator dir-down" id="analogDirDown" aria-hidden="true">▼</span>
+            <span class="analog-dir-indicator dir-left" id="analogDirLeft" aria-hidden="true">◀</span>
+            <span class="analog-dir-indicator dir-right" id="analogDirRight" aria-hidden="true">▶</span>
+            <div class="analog-knob" id="analogKnob"></div>
+          </div>
+          <div class="joycon-prompt-pill" id="analogStatusPill">🕹️ 搖桿移動｜靠近建築按 A 或點擊讀知識</div>
+        </div>
+
+        <div class="joycon-util-stack">
+          <button type="button" class="joycon-btn joycon-mini-btn" id="openEquipBtn" aria-label="開啟裝備商店與換裝（快捷鍵 E）">🎒 裝備換裝</button>
+          <div class="joycon-prompt-pill keyboard-hint">WASD / 方向鍵 · E 裝備</div>
+        </div>
+      </aside>
+
+      <!-- 中央黑色 Switch 掌機螢幕 -->
+      <div class="switch-screen">
+        <!-- 頂部導覽列 -->
+        <header class="rpg-topbar dq-window" role="banner">
+          <div class="topbar-left">
+            <span class="rpg-title">The Legend of Social Studies Heroes</span>
+            <span class="zone-pill" id="zonePill">📍 3-1 能源動力谷</span>
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="top-mini-pill" id="zoneWarpBtn" title="快速傳送至已解鎖分區">🧭 傳送門</button>
+            <button type="button" class="top-mini-pill" id="returnHomeTopBtn" title="安全存檔並返回個人紀錄室">🏠 返回主畫面</button>
+            <span class="timer-pill" id="bossProgressPill" title="全單元 Boss 通關數">👑 0/5區</span>
+            <button type="button" class="top-mini-pill mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileMenuDrawer" title="開啟功能選單">☰ 選單</button>
+          </div>
+        </header>
+
+        <!-- 手機版精簡漢堡功能抽屜 -->
+        <div class="mobile-menu-drawer hidden" id="mobileMenuDrawer" role="menu" aria-label="手機版快捷功能選單">
+          <button type="button" class="mobile-menu-item" data-proxy-target="zoneWarpBtn">🧭 傳送門</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="openEquipBtn">🎒 裝備換裝</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="openCodexBtn">📖 圖鑑</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="openLeaderboardBtn">🏆 英雄排行榜</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="quickHealBtn">🔋 補給 (25🪙)</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="audioToggleBtn">🔊 音效</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="bgmToggleBtn">🎵 配樂</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="openTeacherBtn">👩‍🏫 教師榜</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="returnHomeTopBtn">🏠 返回主畫面</button>
+        </div>
+
+        <!-- 經典 SFC 薩爾達風頂部 HUD：左上魔法聚氣＋裝備格 ／ 中上金幣鑰匙等級 ／ 右上 — LIFE — 愛心血條 -->
+        <section class="zelda-hud dq-window" aria-label="勇者狀態欄">
+          <div class="zelda-hud-magic" id="hudMagicBox" role="button" tabindex="0" title="答對 5 題或擊倒小怪集滿 100% 後點擊施放「勇者聖光衝擊波」（或按 Q 鍵）">
+            <div class="zelda-item-frame" id="hudSkillBox" title="目前配備武器／技能">
+              <span class="zelda-item-icon" id="hudWeaponIcon">⚔️</span>
+            </div>
+            <div class="zelda-magic-col">
+              <div class="zelda-magic-label">⚡ 聚氣 <span id="magicValueText">0%</span></div>
+              <div class="zelda-magic-track"><div class="zelda-magic-fill" id="magicBarFill" style="width:0%;"></div></div>
+            </div>
+          </div>
+
+          <div class="zelda-hud-counters">
+            <span class="z-counter" title="知識金幣"><span class="z-ico">🪙</span><span id="coinPill">0</span></span>
+            <span class="z-counter" title="本區地標鑰匙進度（讀滿 2 座開 Boss 門）"><span class="z-ico">🔑</span><span id="keyPill">0/2</span></span>
+            <span class="z-counter z-counter-level" id="levelCounterBox" title="目前等級與經驗">
+              <span class="z-exp-track" aria-label="升級經驗進度"><span class="z-exp-fill" id="expBarFill" style="width:0%;"></span></span>
+              <span class="z-level-row"><span class="z-ico">⭐</span><span id="levelPill">Lv.1</span><span class="z-exp-num" id="expValueText">0/80</span></span>
+            </span>
+          </div>
+
+          <div class="zelda-hud-life">
+            <div class="zelda-life-header">
+              <span class="zelda-life-title">— LIFE —</span>
+              <span class="zelda-hp-num" id="hpValueText">100 / 100</span>
+            </div>
+            <div class="zelda-hearts-row" id="heartsContainer" aria-label="愛心血量"></div>
+          </div>
+        </section>
+
+        <!-- 紙雕預覽模式快捷列（點「免登入・快速預覽紙雕背景」時顯示） -->
+        <div class="papercraft-preview-strip hidden" id="papercraftPreviewStrip" role="region" aria-label="紙雕背景快速切換列">
+          <span>✂️ <strong>紙雕背景預覽模式</strong>（不影響雲端存檔，可自由切換全 12 區）：</span>
+          <div class="pc-strip-actions">
+            <button type="button" data-pc-zone="zone_1_energy">3-1 能源谷</button>
+            <button type="button" data-pc-zone="zone_2_biotech">3-2 生技園</button>
+            <button type="button" data-pc-zone="zone_3_media">3-3 迷霧街</button>
+            <button type="button" data-pc-zone="zone_4_ai_sec">3-4 AI要塞</button>
+            <button type="button" data-pc-zone="zone_4_1_customs">4-1 風俗廟埕</button>
+            <button type="button" data-pc-zone="zone_4_5_democracy">4-5 民主城</button>
+            <button type="button" data-pc-zone="zone_final_boss">最終魔王室</button>
+            <button type="button" id="pcStripOpenAllBtn">🧭 全部12區</button>
+          </div>
+        </div>
+
+        <!-- 主遊戲畫面容器 -->
+        <main class="rpg-stage">
+          <div class="game-viewport">
+            <canvas id="gameCanvas" class="rpg-canvas" width="1280" height="800" aria-label="The Legend of Social Studies Heroes｜六上社會第三單元 ARPG 探索地圖"></canvas>
+
+            <!-- 進區提示橫幅 -->
+            <div class="zone-banner hidden" id="zoneBannerOverlay" aria-live="polite"></div>
+
+            <!-- 登入與均衡重骰創角覆蓋層 -->
+            <div class="title-overlay" id="titleOverlay">
+              <div class="title-card dq-window cover-title-card">
+                <!-- 主視覺封面畫布（16:9 定稿封面＋底部資訊條，不遮擋勇者與標題印章） -->
+                <div class="cover-hero-banner" aria-label="The Legend of Social Studies Heroes 遊戲封面">
+                  <span class="papercraft-edition-stamp">✂️ 立體紙雕繪本版</span>
+                  <img class="cover-hero-img" src="./assets/cover.jpg" alt="The Legend of Social Studies Heroes 封面（朕製）" />
+                </div>
+                <div class="cover-top-badges">
+                  <span class="cover-unit-sub">六上社會(翰林版)｜最後更新：<span id="lastUpdatedTime">2026/12/20 09:53</span></span>
+                  <script>(function(){var el=document.getElementById('lastUpdatedTime');if(!el||!document.lastModified)return;var d=new Date(document.lastModified);if(isNaN(d.getTime()))return;var p=function(n){return n<10?'0'+n:''+n;};el.textContent=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());})();</script>
+                  <span class="zone-pill">☁️ 跨裝置雲端存檔</span>
+                </div>
+
+                <!-- 步驟 1：班級登入 / 訪客雲端 雙分頁登入面板 -->
+                <div class="cover-lobby-body" id="loginStepPane">
+                  <h1 class="title-hero-heading sr-only">The Legend of Social Studies Heroes｜六上社會第三單元：迎向科技發展新挑戰 ARPG</h1>
+                  <div class="login-mode-tabs" role="tablist" aria-label="登入方式切換">
+                    <button type="button" class="login-mode-tab is-active" id="loginTabClass" role="tab" aria-selected="true" data-login-mode="class">🏫 班級登入</button>
+                    <button type="button" class="login-mode-tab" id="loginTabGuest" role="tab" aria-selected="false" data-login-mode="guest">☁️ 訪客雲端</button>
+                  </div>
+                  <p class="cover-subtitle" id="loginSubtitle">
+                    輸入 <strong>班級（如 607、601）</strong>、<strong>座號（01～40）</strong> 與自訂 <strong>4 位數 PIN 碼</strong>；各班資料獨立儲存！
+                  </p>
+                  <div id="sessionKickBanner" class="hidden" role="alert" style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:rgba(245,158,11,0.18);border:1.5px solid #F59E0B;color:#FEF3C7;font-size:0.86rem;line-height:1.55;text-align:left;">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                      <span id="sessionKickBannerText"></span>
+                      <button type="button" id="closeSessionKickBannerBtn" style="background:none;border:none;color:#FDE68A;font-weight:800;cursor:pointer;font-size:0.92rem;padding:0 4px;line-height:1.2;" aria-label="關閉提示">✕</button>
+                    </div>
+                  </div>
+                  <form class="lobby-form" id="loginForm" novalidate>
+                    <div class="lobby-row three-cols" id="loginFieldsRow">
+                      <div class="login-fields-group" id="classLoginFields">
+                        <div>
+                          <label for="playerClassInput" class="lobby-label">班級代碼（預設 607）</label>
+                          <input id="playerClassInput" class="dq-input" type="text" maxlength="8" value="607" placeholder="例：607">
+                        </div>
+                        <div>
+                          <label for="playerSeatInput" class="lobby-label">座號（01～40，測試可用 99）</label>
+                          <input id="playerSeatInput" class="dq-input" type="text" inputmode="numeric" maxlength="4" placeholder="例：05">
+                        </div>
+                      </div>
+                      <div class="login-fields-group hidden" id="guestLoginFields">
+                        <div>
+                          <label for="playerGuestInput" class="lobby-label">訪客暱稱／代號（2～12 字，可中英文）</label>
+                          <input id="playerGuestInput" class="dq-input" type="text" maxlength="12" placeholder="例：小明 或 teacherA">
+                        </div>
+                      </div>
+                      <div>
+                        <label for="playerPinInput" class="lobby-label">4 位數專屬 PIN 碼（自訂密碼）</label>
+                        <input id="playerPinInput" class="dq-input" type="password" inputmode="numeric" maxlength="4" placeholder="4 位數字，例：1234">
+                      </div>
+                    </div>
+                    <div id="loginErrorMsg" class="login-error-msg hidden" role="alert"></div>
+                    <button type="submit" class="dq-btn dq-btn-primary" id="loginSubmitBtn">
+                      <span class="dq-cursor" aria-hidden="true">▶</span>讀取進度 ／ 進入創角
+                    </button>
+                    <button type="button" class="dq-btn dq-btn-papercraft-preview" id="quickPapercraftPreviewBtn" style="width:100%;margin-top:8px;">
+                      ✂️ 免登入・快速預覽全 12 區紙雕背景
+                    </button>
+                    <div class="lobby-secondary-actions lobby-secondary-three">
+                      <button type="button" class="dq-btn dq-btn-gold" id="openLeaderboardFromTitleBtn">
+                        🏆 英雄排行榜
+                      </button>
+                      <button type="button" class="dq-btn dq-btn-gold" id="openTeacherFromTitleBtn">
+                        👩‍🏫 教師進度榜
+                      </button>
+                      <button type="button" class="dq-btn" id="openSaveCodeFromTitleBtn">
+                        🔑 匯入離線存檔碼
+                      </button>
+                      <button type="button" class="dq-btn" id="replayOpeningVideoBtn">
+                        🎬 重播開頭動畫
+                      </button>
+                      <button type="button" class="dq-btn dq-btn-gold hidden" id="openGuestAdminBtn">
+                        🔐 訪客管理
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- 步驟 1.5：個人號碼專屬冒險紀錄室（3 個紀錄檔＋重置管理） -->
+                <div class="cover-lobby-body hidden" id="slotSelectStepPane">
+                  <div class="slot-room-head">
+                    <div>
+                      <div class="slot-room-title" id="slotSelectTitle">🎓 座號 01 的專屬冒險紀錄室</div>
+                      <div class="slot-room-sub">每位同學可建立 <strong>3 個獨立勇者紀錄檔</strong>，隨時體驗不同角色與能力配點！</div>
+                    </div>
+                    <div class="slot-room-top-actions">
+                      <button type="button" class="dq-btn" id="logoutToLoginBtn">🔙 切換座號／登出</button>
+                    </div>
+                  </div>
+
+                  <div id="slotConfirmBox" class="slot-confirm-box hidden" role="alertdialog" aria-live="assertive">
+                    <div id="slotConfirmText" class="slot-confirm-text"></div>
+                    <div id="slotConfirmPinWrap" style="margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                      <input id="slotConfirmPinInput" class="dq-input" type="password" inputmode="numeric" maxlength="4" placeholder="請輸入自己的 4 位數 PIN 碼" autocomplete="off" style="max-width:220px;">
+                      <span id="slotConfirmPinErr" style="font-size:0.8rem;color:#FCA5A5;font-weight:700;"></span>
+                    </div>
+                    <div class="slot-confirm-actions">
+                      <button type="button" class="dq-btn slot-danger-btn" id="confirmResetActionBtn" disabled>⏳ 請稍候…</button>
+                      <button type="button" class="dq-btn" id="cancelResetActionBtn">✕ 取消</button>
+                    </div>
+                  </div>
+
+                  <div class="slot-cards-grid" id="slotCardsGrid">
+                    <!-- 由 engine.js 動態渲染紀錄檔 1～3 -->
+                  </div>
+                </div>
+
+                <!-- 步驟 2：三大主角選角＋均衡隨機重骰面板（僅新開局顯示） -->
+                <div class="cover-lobby-body hidden" id="charCreateStepPane">
+                  <div class="char-create-head">
+                    <span class="lobby-label" id="charCreateWelcomeLabel">🎭 歡迎新勇者！請選擇主角並調整均衡能力</span>
+                    <span class="pool-balance-badge" id="poolBalanceBadge">⚖️ 總戰力平衡：20 / 20 ★</span>
+                  </div>
+
+                  <div class="hero-picker-grid three-cols" id="heroPickerGrid" role="radiogroup" aria-label="選擇遊戲主角">
+                    <!-- 由 engine.js 動態填入 U3_CONTENT.HEROES -->
+                  </div>
+
+                  <div class="char-reroll-panel">
+                    <div class="char-preview-col">
+                      <div class="char-portrait-frame">
+                        <img id="createPortraitImg" src="" alt="主角立繪預覽">
+                      </div>
+                      <div class="char-style-tag" id="createHeroStyleTag">⚖️ 均衡領隊型</div>
+                    </div>
+                    <div class="char-stats-col">
+                      <div class="stat-bars-list" id="createStatBars">
+                        <!-- 4 項能力條：ATK / HP / FOCUS / LUCK -->
+                      </div>
+                      <div class="reroll-actions-row">
+                        <button type="button" class="dq-btn dq-btn-gold" id="rerollStatsBtn">🎲 重新骰能力！</button>
+                        <button type="button" class="dq-btn" id="recommendStatsBtn">⚡ 採用推薦配點</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="reroll-hint-note">
+                    💡 總戰力皆為 20★ 均衡配比，按下「鎖定出發」後數值將永久保存至雲端！
+                  </p>
+
+                  <div class="lobby-secondary-actions">
+                    <button type="button" class="dq-btn" id="backToLoginBtn">← 返回紀錄室</button>
+                    <button type="button" class="dq-btn dq-btn-primary" id="confirmStartBtn">🚀 鎖定出發！</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 課本知識地標「10 秒迷你百科卡」覆蓋層 -->
+            <div class="landmark-overlay hidden" id="landmarkOverlay" role="dialog" aria-modal="true" aria-labelledby="landmarkCardTitle">
+              <div class="landmark-card">
+                <div class="landmark-card-header">
+                  <div class="landmark-badge-row">
+                    <span class="landmark-cat-pill" id="landmarkCatPill">電力與能源</span>
+                    <span class="landmark-status-pill" id="landmarkReadPill">📖 初次閱讀獎勵 +10🪙 +10❤️</span>
+                  </div>
+                  <button type="button" class="landmark-tts-btn" id="landmarkTtsBtn" title="朗讀課本知識重點">🔊 朗讀</button>
+                </div>
+                <div class="landmark-card-body">
+                  <div class="landmark-art-box">
+                    <img id="landmarkCardImg" src="" alt="知識地標插圖">
+                  </div>
+                  <div class="landmark-info-col">
+                    <h2 class="landmark-title" id="landmarkCardTitle">核能發電廠</h2>
+                    <div class="landmark-block summary-block">
+                      <strong>📌 一句話認識它：</strong>
+                      <span id="landmarkSummaryText"></span>
+                    </div>
+                    <div class="landmark-compare-grid">
+                      <div class="landmark-block pros-block">
+                        <strong>✅ 優點</strong>
+                        <div id="landmarkProsText"></div>
+                      </div>
+                      <div class="landmark-block cons-block">
+                        <strong>⚠️ 挑戰</strong>
+                        <div id="landmarkConsText"></div>
+                      </div>
+                    </div>
+                    <div class="landmark-block tip-block">
+                      <strong>💡 小老師考點提示：</strong>
+                      <span id="landmarkTipText"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="landmark-card-footer">
+                  <button type="button" class="dq-btn dq-btn-primary landmark-confirm-btn" id="landmarkConfirmBtn">⏳ 請先閱讀 1.5 秒…</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 地圖對話窗覆蓋層 -->
+            <div class="dialog-overlay hidden" id="dialogOverlay" role="region" aria-live="polite">
+              <div class="dialog-box dq-window" id="dialogBox">
+                <div class="dialog-main-row">
+                  <div class="dialog-portrait-wrap hidden" id="dialogPortraitWrap">
+                    <img id="dialogPortraitImg" class="dialog-portrait-img" src="" alt="" />
+                  </div>
+                  <div class="dialog-content-col">
+                    <div class="dialog-speaker" id="dialogSpeaker">系統提示</div>
+                    <div class="dialog-text" id="dialogText"></div>
+                  </div>
+                </div>
+                <div class="dialog-footer">
+                  <div class="dialog-controls">
+                    <span class="dialog-page-badge" id="dialogPageBadge">1 / 1</span>
+                    <button type="button" class="dialog-tts-btn" id="dialogTtsBtn" title="朗讀目前這句對話">🔊 朗讀</button>
+                  </div>
+                  <div class="dialog-prompt" id="dialogPrompt">▶ 點擊視窗或按 A 鍵繼續</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 戰鬥答題覆蓋層 -->
+            <div class="battle-overlay hidden" id="battleOverlay" role="region" aria-live="polite"></div>
+          </div>
+        </main>
+      </div>
+
+      <!-- 右側 Joy-Con 握把（科技珊瑚橘金） -->
+      <aside class="joycon-right" aria-label="右側握把：動作鍵、補給與教師後台">
+        <div class="joycon-rail-badge">R・FUTURE</div>
+
+        <div class="joycon-util-stack">
+          <button type="button" class="joycon-btn" id="openLeaderboardBtn">🏆 英雄榜</button>
+          <button type="button" class="joycon-btn" id="openTeacherBtn">👩‍🏫 教師榜</button>
+          <button type="button" class="joycon-btn" id="bgmToggleBtn" aria-label="切換背景配樂">🎵 配樂開</button>
+        </div>
+
+        <div class="switch-ab-cluster skill-aim-wrap" id="skillAimWrap">
+          <div class="skill-cancel-zone" id="skillCancelZone" aria-hidden="true">✕ 取消</div>
+          <div class="skill-aim-pad" id="skillAimPad" role="application" aria-label="A 鍵技能輪盤：輕點攻擊或互動，長按滑動 360 度瞄準">
+            <button type="button" class="action-btn btn-a" id="btnA" aria-label="A 鍵：輕點揮劍或互動，長按滑動決定 360 度攻擊方向">
+              <span>A</span>
+              <span class="btn-sub" id="btnASubLabel">揮劍/瞄準</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="joycon-util-stack">
+          <button type="button" class="joycon-btn joycon-mini-btn magic-burst-btn" id="magicBurstBtn" title="集滿 100% 聚氣後可施放 3 格清場衝擊波（快捷鍵 Q）" disabled>⚡ 聚氣必殺 0%</button>
+          <div class="joycon-bottom-pair">
+            <button type="button" class="joycon-btn joycon-mini-btn" id="quickHealBtn" title="花費 25 金幣恢復 40 體力">🔋 補給 (25🪙)</button>
+            <button type="button" class="joycon-btn joycon-mini-btn btn-b-compact" id="btnB" aria-label="B 鍵：圖鑑或返回" title="開啟圖鑑或關閉視窗">B 圖鑑/返</button>
+          </div>
+          <div class="joycon-prompt-pill" id="nearbyPromptText">🧭 點擊發光地標讀課本！</div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 遊戲下方製作者浮水印 -->
+    <footer class="teacher-watermark-bar" aria-label="製作者浮水印">
+      <span class="author-seal-badge">
+        <img
+          src="assets/portraits/hero-zhen-portrait.png"
+          alt="朕老師 Q 版人物浮水印"
+          width="26"
+          height="26"
+          class="author-seal-avatar"
+          onerror="this.style.display='none';"
+        />
+        <span class="author-seal-text">朕老師 Antigravity 製作｜The Legend of Social Studies Heroes</span>
+      </span>
+    </footer>
+
+    <!-- 手機直立友善橫拿引導覆蓋層 -->
+    <div class="portrait-rotate-overlay" id="portraitRotateOverlay" role="dialog" aria-modal="true" aria-label="建議將手機橫放遊玩">
+      <div class="portrait-rotate-card dq-window">
+        <div class="portrait-rotate-icon" aria-hidden="true">📱</div>
+        <h2 style="margin:0;font-family:var(--font-serif);color:var(--dq-gold-bright);">建議將手機橫放遊玩！</h2>
+        <p style="margin:0;font-size:0.92rem;line-height:1.55;color:rgba(248,246,238,0.9);">
+          橫拿可體驗 Switch 雙握把掌機手感（左搖桿＋右 A/B 鍵），也可選擇直向預覽遊玩。
+        </p>
+        <div class="portrait-rotate-actions">
+          <button type="button" class="dq-btn dq-btn-primary" id="tryLandscapeLockBtn">🔄 切換橫向全螢幕</button>
+          <button type="button" class="dq-btn" id="dismissPortraitOverlayBtn">仍要直向預覽</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 共用彈窗（知識圖鑑 / 裝備商店 / 傳送門 / 存檔碼 / 教師進度榜） -->
+    <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+      <div class="modal-dialog dq-window" id="modalDialog">
+        <div id="modalContent"></div>
+      </div>
+    </div>
+
+    <!-- 進入遊戲世界序幕過場畫面 -->
+    <div class="story-overlay hidden" id="worldIntroOverlay" role="dialog" aria-modal="true" aria-labelledby="worldIntroHeading">
+      <div class="story-card dq-window">
+        <span class="story-badge">UNIT 03 · 冒險序幕</span>
+        <div class="story-avatar-ring">
+          <img id="worldIntroPortrait" src="" alt="勇者主角頭像" />
+        </div>
+        <h2 class="story-title" id="worldIntroHeading">
+          即將進入<br><span>第三、四單元：科技與民主生活</span><br>的世界
+        </h2>
+        <p class="story-desc">
+          探索能源、生技、媒體、資安與未來五大秘境，閱讀課本知識地標、蒐集科技裝備並擊退守護魔王！
+        </p>
+        <button type="button" class="dq-btn dq-btn-primary story-cta-btn" id="startAdventureBtn">⚔️ 踏入冒險世界</button>
+      </div>
+    </div>
+
+    <!-- 第五區魔王通關後：第四單元傳送門／Coming Soon 畫面 -->
+    <div class="story-overlay hidden" id="unit4PortalOverlay" role="dialog" aria-modal="true" aria-labelledby="unit4PortalHeading">
+      <div class="story-card dq-window portal-card">
+        <div class="unit4-vortex-wrap" aria-hidden="true">
+          <svg class="unit4-vortex-svg" viewBox="0 0 120 120">
+            <defs>
+              <radialGradient id="u4Glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FEF08A"/>
+                <stop offset="45%" stop-color="#38BDF8"/>
+                <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="url(#u4Glow)"/>
+            <circle class="vortex-ring-outer" cx="60" cy="60" r="46" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="12 8"/>
+            <circle class="vortex-ring-inner" cx="60" cy="60" r="32" fill="none" stroke="#F5C63B" stroke-width="3.5" stroke-dasharray="8 6"/>
+            <circle cx="60" cy="60" r="16" fill="#E0F2FE"/>
+          </svg>
+        </div>
+        <span class="coming-soon-pill">🏯 第四單元 4-1 已開放</span>
+        <h2 class="story-title unit4-title" id="unit4PortalHeading">前往第四單元 4-1</h2>
+        <div class="dragon-drop-banner hidden" id="unit4DragonDropBanner">
+          🎁 獲得限定掉落：【黑龍套裝】（黑龍角戰盔＋黑龍翼鎧甲＋黑龍炎魔劍）
+        </div>
+        <p class="story-desc">
+          恭喜擊敗第五區最終守護魔王，通往下一章的時空傳送門已開啟！<br>
+          <strong>第四單元 4-1「風俗與信仰」已開放探索（共用等級、金幣與裝備）；下一張「4-2 道德與法律」籌備中！</strong>
+        </p>
+        <div class="story-actions">
+          <button type="button" class="dq-btn dq-btn-primary" id="enterUnit4CustomsBtn">🏯 前往 4-1 風俗與信仰</button>
+          <button type="button" class="dq-btn dq-btn-gold hidden" id="equipDragonSetBtn">🔥 一鍵穿戴黑龍套裝</button>
+          <button type="button" class="dq-btn" id="stayUnit3Btn">🔍 繼續留在第三單元探索</button>
+          <button type="button" class="dq-btn" id="unit4ReturnHomeBtn">🏠 返回主畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 開頭動畫覆蓋層（載入即播，可靜音相容、開聲與略過） -->
+    <div class="opening-video-overlay" id="openingVideoOverlay" role="dialog" aria-modal="true" aria-label="遊戲開頭動畫">
+      <div class="opening-video-frame">
+        <video id="openingVideoEl" class="opening-video-el" src="./assets/video/intro.mp4?v=4" playsinline webkit-playsinline preload="auto"></video>
+        <div class="opening-video-top-controls">
+          <button type="button" class="opening-video-pill hidden" id="unmuteOpeningVideoBtn">🔊 聲音開（點此靜音）</button>
+          <button type="button" class="opening-video-pill hidden" id="playOpeningVideoBtn">▶ 播放動畫</button>
+        </div>
+        <div class="opening-video-bottom-controls">
+          <button type="button" class="dq-btn dq-btn-gold opening-skip-btn" id="skipOpeningVideoBtn">⏭️ 略過動畫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 多裝置進度衝突防覆蓋提示視窗 -->
+    <div id="sessionConflictOverlay" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" style="z-index:9999;">
+      <div class="dq-window" style="max-width:460px;width:92%;padding:22px 20px;text-align:center;">
+        <h2 class="dq-window-title" style="margin:0 0 10px;color:#FDE047;">🔄 偵測到其他裝置已更新進度</h2>
+        <p style="margin:0 0 16px;font-size:0.94rem;line-height:1.65;color:#F8F6EE;">
+          您的帳號已在另一台裝置（例如家中電腦或平板）登入遊玩！<br>
+          為避免這台舊畫面把最新進度覆蓋掉，<strong>本頁面已自動鎖定並停止存檔</strong>。<br>
+          請點擊下方按鈕載入最新雲端進度：
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+          <button type="button" class="dq-btn dq-btn-gold" id="reloadLatestCloudBtn">🔄 載入最新進度並繼續玩</button>
+          <button type="button" class="dq-btn" id="conflictLogoutBtn">🔙 返回登入畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 系統通知 Toast -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <script>
+    (function () {
+      const menuBtn = document.getElementById('mobileMenuBtn');
+      const drawer = document.getElementById('mobileMenuDrawer');
+      if (!menuBtn || !drawer) return;
+      function syncLabels() {
+        drawer.querySelectorAll('[data-proxy-target]').forEach(function (btn) {
+          const target = document.getElementById(btn.getAttribute('data-proxy-target'));
+          if (target && target.textContent) {
+            btn.textContent = target.textContent.trim();
+          }
+        });
+      }
+      function closeDrawer() {
+        drawer.classList.add('hidden');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+      menuBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const willOpen = drawer.classList.contains('hidden');
+        if (willOpen) syncLabels();
+        drawer.classList.toggle('hidden', !willOpen);
+        menuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      drawer.addEventListener('click', function (e) {
+        const item = e.target.closest('[data-proxy-target]');
+        if (!item) return;
+        const target = document.getElementById(item.getAttribute('data-proxy-target'));
+        closeDrawer();
+        if (target) target.click();
+      });
+      document.addEventListener('click', function (e) {
+        if (!drawer.classList.contains('hidden') && !drawer.contains(e.target) && e.target !== menuBtn) {
+          closeDrawer();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
