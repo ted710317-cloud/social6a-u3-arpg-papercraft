@@ -11945,6 +11945,9 @@
       } else if ((ev.code === 'KeyQ' || ev.key === 'q' || ev.key === 'Q') && state.started && !state.battle && !state.modalType && !state.dialog) {
         ev.preventDefault();
         triggerMagicBurst();
+      } else if ((ev.code === 'KeyV' || ev.key === 'v' || ev.key === 'V') && state.started && !state.battle && !state.modalType && !state.dialog) {
+        ev.preventDefault();
+        if (typeof cycleHd2dCameraAngle === 'function') cycleHd2dCameraAngle();
       } else if (ev.code === 'Escape' && state.modalType) {
         closeModal();
       } else if (ev.code === 'Escape' && window.U3_TEST_MODE) {
@@ -12043,15 +12046,25 @@
       });
     }
 
+    function cycleHd2dCameraAngle() {
+      if (!(window.U3_HD2D && window.U3_HD2D.cycleCameraMode)) return;
+      const m = window.U3_HD2D.cycleCameraMode();
+      const shortMap = { classic: '🎥 42°', cinematic: '🎥 32°', top: '🎥 54°' };
+      const topBtn = document.getElementById('topbarCamToggleBtn');
+      const stripBtn = document.getElementById('hd2dCamToggleBtn');
+      if (topBtn) topBtn.textContent = shortMap[m.key] || '🎥 視角';
+      if (stripBtn) stripBtn.textContent = m.label;
+      showToast('🎥 已切換為 ' + m.label.replace('🎥 視角：', '') + ' 3D 鏡頭！');
+    }
+
+    const topbarCamBtn = document.getElementById('topbarCamToggleBtn');
+    if (topbarCamBtn) {
+      topbarCamBtn.addEventListener('click', cycleHd2dCameraAngle);
+    }
+
     const camToggleBtn = document.getElementById('hd2dCamToggleBtn');
     if (camToggleBtn) {
-      camToggleBtn.addEventListener('click', function () {
-        if (window.U3_HD2D && window.U3_HD2D.cycleCameraMode) {
-          const m = window.U3_HD2D.cycleCameraMode();
-          camToggleBtn.textContent = m.label;
-          showToast('🎥 已切換為 ' + m.label.replace('🎥 視角：', '') + ' 3D 鏡頭！');
-        }
-      });
+      camToggleBtn.addEventListener('click', cycleHd2dCameraAngle);
     }
 
     const pcStrip = document.getElementById('papercraftPreviewStrip');

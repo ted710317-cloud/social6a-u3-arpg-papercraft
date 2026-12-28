@@ -221,6 +221,23 @@ body {
   color: var(--hd-gold-bright);
 }
 
+.hd2d-topbar-cam-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #1f544b 0%, #143a34 100%);
+  color: #f5ecd7 !important;
+  border: 1.5px solid #f2d07a !important;
+  font-weight: 800;
+  white-space: nowrap;
+  padding-inline: 8px;
+}
+
+.hd2d-topbar-cam-btn:hover {
+  background: linear-gradient(180deg, #286a5e 0%, #1a4b43 100%);
+  color: #fff6dc !important;
+}
+
 .dq-btn {
   background: linear-gradient(180deg, #2a2636 0%, #1b1824 100%);
   color: var(--hd-ivory);
