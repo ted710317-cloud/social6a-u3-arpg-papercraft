@@ -8320,7 +8320,7 @@
 
     // 4. 怪物／魔王血條、警告圖示與護盾結界標籤
     (state.zoneMonsters || []).forEach(function (m) {
-      if (!m || m.dead) return;
+      if (!m || m.defeated || m.dead) return;
       const isGiantBoss = m.isBoss;
       const sizePx = getMonsterDrawSize(m);
       const worldH = Math.max(0.85, (sizePx / 80) * 0.92);

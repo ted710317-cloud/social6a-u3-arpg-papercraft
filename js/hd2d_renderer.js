@@ -1155,7 +1155,7 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
   // 8.6 怪物與魔王（魔王附帶 3D 旋轉發光魔法陣 + 專屬點光源！）
   const activeMonKeys = new Set();
   (state.zoneMonsters || []).forEach((m, idx) => {
-    if (!m || m.dead) return;
+    if (!m || m.defeated || m.dead) return;
     const key = m.id || ('mon_' + idx + '_' + (m.def && m.def.id));
     activeMonKeys.add(key);
     const isBoss = !!m.isBoss;
