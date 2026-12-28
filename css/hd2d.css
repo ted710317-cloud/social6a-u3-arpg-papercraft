@@ -56,7 +56,24 @@ body {
     inset 0 0 0 1px rgba(242, 208, 122, 0.25),
     0 10px 28px rgba(0, 0, 0, 0.72);
   background: #121118;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.game-viewport:has(.title-overlay:not(.hidden)) .hd2d-tilt-top,
+.game-viewport:has(.title-overlay:not(.hidden)) .hd2d-tilt-bot,
+.game-viewport:has(.battle-overlay:not(.hidden)) .hd2d-tilt-top,
+.game-viewport:has(.battle-overlay:not(.hidden)) .hd2d-tilt-bot,
+.game-viewport:has(.landmark-overlay:not(.hidden)) .hd2d-tilt-top,
+.game-viewport:has(.landmark-overlay:not(.hidden)) .hd2d-tilt-bot {
+  display: none;
+}
+
+.game-viewport:has(.title-overlay:not(.hidden)) .hd2d-canvas,
+.game-viewport:has(.battle-overlay:not(.hidden)) .hd2d-canvas {
+  display: none;
 }
 
 .hd2d-canvas {

@@ -7365,7 +7365,7 @@
       state.d2LastSlashMs = now;
     }
     const hasCustomSwing = wId && art.WEAPON_SWING_SPRITES && art.WEAPON_SWING_SPRITES[wId];
-    const weaponKey = hasCustomSwing ? wId : ((wId === 'eq_wpn_ai_saber' || wId === 'eq_wpn_magnifier' || wId === 'eq_wpn_wave_blade' || wId === 'eq_wpn_crimson_blade' || wId === 'eq_wpn_star_wand' || wId === 'eq_wpn_bow' || wId === 'eq_wpn_fire_wand' || wId === 'eq_wpn_ice_wand' || wId === 'eq_wpn_black_dragon_sword' || wId === 'eq_wpn_bamboo_brush' || wId === 'eq_wpn_wind_tornado_staff' || wId === 'eq_wpn_earth_god_staff' || wId === 'eq_wpn_order_scale_staff' || wId === 'eq_wpn_police_baton' || wId === 'eq_wpn_five_power_gun' || wId === 'eq_wpn_hell_boomerang' || wId === 'eq_wpn_hell_grenade' || wId === 'eq_wpn_hell_chain_staff' || wId === 'eq_wpn_flame_sword' || wId === 'eq_wpn_vine_chain' || wId === 'eq_wpn_tide_spear' || wId === 'eq_wpn_rock_guandao' || wId === 'eq_wpn_hell_incense_sword' || wId === 'eq_wpn_hell_judgment_staff' || wId === 'eq_wpn_hell_rights_sword' || wId === 'eq_wpn_hell_abacus' || wId === 'eq_wpn_hell_gavel' || wId.indexOf('eq_wpn_d2_') === 0) ? wId : 'starter');
+    const weaponKey = hasCustomSwing ? wId : ((wId === 'eq_wpn_ai_saber' || wId === 'eq_wpn_magnifier' || wId === 'eq_wpn_wave_blade' || wId === 'eq_wpn_crimson_blade' || wId === 'eq_wpn_star_wand' || wId === 'eq_wpn_bow' || wId === 'eq_wpn_fire_wand' || wId === 'eq_wpn_ice_wand' || wId === 'eq_wpn_black_dragon_sword' || wId === 'eq_wpn_bamboo_brush' || wId === 'eq_wpn_wind_tornado_staff' || wId === 'eq_wpn_earth_god_staff' || wId === 'eq_wpn_order_scale_staff' || wId === 'eq_wpn_police_baton' || wId === 'eq_wpn_five_power_gun' || wId === 'eq_wpn_hell_boomerang' || wId === 'eq_wpn_hell_grenade' || wId === 'eq_wpn_hell_chain_staff' || wId === 'eq_wpn_flame_sword' || wId === 'eq_wpn_vine_chain' || wId === 'eq_wpn_tide_spear' || wId === 'eq_wpn_rock_guandao' || wId === 'eq_wpn_hell_incense_sword' || wId === 'eq_wpn_hell_judgment_staff' || wId === 'eq_wpn_hell_rights_sword' || wId === 'eq_wpn_hell_abacus' || wId === 'eq_wpn_hell_gavel' || (typeof wId === 'string' && wId.indexOf('eq_wpn_d2_') === 0)) ? wId : 'starter');
     const colorMap = {
       eq_wpn_ai_saber: '#38BDF8',
       eq_wpn_wave_blade: '#10B981',
@@ -8353,6 +8353,13 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(lbl, top.x, top.y - 23);
         ctx.restore();
+      } else if ((m.noQuiz || m.isBoss) && m.aimWarnUntil && nowMs < m.aimWarnUntil) {
+        ctx.save();
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = m.isBoss ? '#f87171' : '#fb923c';
+        ctx.fillText(m.isBoss ? '🔥!' : '🏹!', top.x, top.y - 16);
+        ctx.restore();
       } else if (!m.isBoss) {
         ctx.save();
         ctx.font = 'bold 14px sans-serif';
@@ -8362,6 +8369,34 @@
         ctx.restore();
       }
     });
+
+    // 4.5 360° 技能瞄準線指示器
+    if (state.aimSkill && state.aimSkill.aiming && !state.battle && !state.modalType && !state.dialog && !state.activeLandmark) {
+      const hpAim = hd.projectWorld(state.px + 0.5, 0.55, state.py + 0.5);
+      if (hpAim) {
+        const ang = state.aimSkill.angle;
+        const aimColor = state.aimSkill.canceling ? '#ef4444' : '#f2d07a';
+        const ex = hpAim.x + Math.cos(ang) * 140;
+        const ey = hpAim.y + Math.sin(ang) * 110;
+        ctx.save();
+        ctx.strokeStyle = aimColor;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]);
+        ctx.shadowColor = aimColor;
+        ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.moveTo(hpAim.x, hpAim.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = aimColor;
+        ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
+        if (state.aimSkill.canceling) {
+          ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fca5a5';
+          ctx.fillText('✕ 鬆手取消', hpAim.x, hpAim.y - 54);
+        }
+        ctx.restore();
+      }
+    }
 
     // 5. 強化版 HD-2D 輝光武器揮砍劍氣 + 實體武器掃掠
     const isSlashing = state.slashAnim && nowMs < state.slashAnim.until;
@@ -8400,7 +8435,50 @@
       }
     }
 
-    // 6. 飛行投射物 & 漂浮傷害數字
+    // 5.5 特殊武器光波（土地神杖／守序天平杖／五院星輝／水波）與戰鬥粒子
+    if (isSlashing && state.slashAnim.isEarthPulse) {
+      const saE = state.slashAnim;
+      const pE = Math.min(1, Math.max(0, (nowMs - saE.bornMs) / (saE.until - saE.bornMs)));
+      const hpE = hd.projectWorld(state.px + 0.5, 0.25, state.py + 0.5);
+      if (hpE) {
+        ctx.save();
+        ctx.globalAlpha = 1 - pE;
+        ctx.strokeStyle = '#eab308'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.ellipse(hpE.x, hpE.y, (105 * pE + 14), (72 * pE + 10), 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(hpE.x, hpE.y, (80 * pE + 8), (54 * pE + 6), 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (isSlashing && state.slashAnim.isOrderBeam) {
+      const saO = state.slashAnim;
+      const pO = Math.min(1, Math.max(0, (nowMs - saO.bornMs) / (saO.until - saO.bornMs)));
+      const hpO = hd.projectWorld(state.px + 0.5, 0.6, state.py + 0.5);
+      if (hpO) {
+        const bAng = Math.atan2(saO.dy, saO.dx);
+        ctx.save();
+        ctx.globalAlpha = 1 - pO;
+        [-Math.PI / 6, 0, Math.PI / 6].forEach(function (off) {
+          const ex = hpO.x + Math.cos(bAng + off) * (200 * Math.min(1, pO * 2));
+          const ey = hpO.y + Math.sin(bAng + off) * (150 * Math.min(1, pO * 2));
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(hpO.x, hpO.y); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(hpO.x, hpO.y); ctx.lineTo(ex, ey); ctx.stroke();
+        });
+        ctx.restore();
+      }
+    }
+    (state.particles || []).forEach(function (pt) {
+      const pp = hd.projectWorld(pt.x + 0.5, 0.45, pt.y + 0.5);
+      if (!pp) return;
+      ctx.save();
+      ctx.fillStyle = pt.color || '#facc15';
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, pt.size || 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // 6. 飛行投射物 & 敵彈 & 漂浮傷害數字
     (state.projectiles || []).forEach(function (pr) {
       const pp = hd.projectWorld(pr.x + 0.5, 0.55, pr.y + 0.5);
       if (!pp) return;
@@ -8410,6 +8488,18 @@
       ctx.fillStyle = pr.color || '#38bdf8';
       ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff9e6';
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    (state.enemyProjectiles || []).forEach(function (ep) {
+      const pp = hd.projectWorld(ep.x + 0.5, 0.5, ep.y + 0.5);
+      if (!pp) return;
+      ctx.save();
+      ctx.shadowColor = ep.color || '#ef4444';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = ep.color || '#ef4444';
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef2f2';
       ctx.beginPath(); ctx.arc(pp.x, pp.y, 4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     });
