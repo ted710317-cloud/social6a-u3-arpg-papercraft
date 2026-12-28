@@ -2848,6 +2848,12 @@
     const zMap = window.U3_MAPS.getZoneMap(zoneId);
     const zDef = getZoneDef(zoneId);
     state.zoneId = zMap.id;
+    // 切換分區時自動關閉先前殘留的對話框（避免預覽快速切換時阻擋點擊地標）
+    if (state.dialog) {
+      state.dialog = null;
+      const dOv = document.getElementById('dialogOverlay');
+      if (dOv) dOv.classList.add('hidden');
+    }
     state.endingGateLatch = false;
     state.hellSupplyUsedInZone = 0;
     state.hellUsedFountains = {};
@@ -3265,6 +3271,25 @@
   }
 
   function hitTestLandmarkAtClient(canvas, clientX, clientY) {
+    if (window.U3_HD2D && window.U3_HD2D.isActive && window.U3_HD2D.isActive()) {
+      const hit3d = window.U3_HD2D.screenToWorld(clientX, clientY);
+      if (hit3d && hit3d.hitLandmarkId) {
+        const direct = (state.zoneLandmarks || []).find(function (l) { return l.id === hit3d.hitLandmarkId; });
+        if (direct) return direct;
+      }
+      if (hit3d) {
+        const hits3d = (state.zoneLandmarks || []).filter(function (lm) {
+          const pad = lm.hitboxPadPx / DRAW_TILE + 0.15;
+          return hit3d.wx >= lm.tileX - pad && hit3d.wx <= lm.tileX + lm.wTiles + pad &&
+            hit3d.wy >= lm.tileY - pad && hit3d.wy <= lm.tileY + lm.hTiles + pad;
+        });
+        if (hits3d.length) {
+          hits3d.sort(function (a, b) { return (b.tileY + b.hTiles) - (a.tileY + a.hTiles); });
+          return hits3d[0];
+        }
+        return null;
+      }
+    }
     const pt = clientToCanvasCoords(canvas, clientX, clientY);
     if (pt.x < 0 || pt.x > CANVAS_W || pt.y < 0 || pt.y > CANVAS_H) return null;
     const cam = getCameraPos(state.px, state.py);
@@ -8208,14 +8233,237 @@
   }
 
   /* ---------- Canvas 主繪製函式 ---------- */
+  /* ---------- HD-2D 透明上層 HUD／標籤／輝光劍氣疊加繪製 ---------- */
+  function drawHd2dOverlay(ctx, nowMs) {
+    const hd = window.U3_HD2D;
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    const art = getArt();
+
+    // 1. 40 座課本知識地標：典雅深炭金框書籤標籤（精準鎖定 3D 地標正上方）
+    const bob = Math.sin(nowMs * 0.0045) * 4;
+    (state.zoneLandmarks || []).forEach(function (lm) {
+      const isRead = !!state.readLandmarks[lm.id];
+      const isHover = state.hoverLandmarkId === lm.id;
+      const topPos = hd.projectWorld(lm.tileX + lm.wTiles * 0.5, Math.max(1.5, lm.hTiles * 0.92) + 0.95, lm.tileY + lm.hTiles * 0.5);
+      if (!topPos || topPos.x < -80 || topPos.x > CANVAS_W + 80 || topPos.y < -40 || topPos.y > CANVAS_H + 40) return;
+      const bx = topPos.x;
+      const by = topPos.y + (isRead ? 0 : bob) - (isHover ? 6 : 0);
+      const label = isRead ? '✓ 已讀' : '📖 點我';
+      ctx.save();
+      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      const pw = 76;
+      const ph = 24;
+      ctx.fillStyle = isRead ? 'rgba(20, 56, 46, 0.92)' : 'rgba(24, 20, 30, 0.92)';
+      ctx.strokeStyle = isHover ? '#fef08a' : (isRead ? '#34d399' : '#e0b85a');
+      ctx.lineWidth = isHover ? 2.4 : 1.7;
+      ctx.beginPath();
+      ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isRead ? '#a7f3d0' : '#f8e4a8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx, by);
+      ctx.restore();
+    });
+
+    // 2. NPC 對話氣泡
+    (state.zoneNpcs || []).forEach(function (n) {
+      if (Math.hypot(n.x - state.px, n.y - state.py) > 1.8) return;
+      const p = hd.projectWorld(n.x + 0.5, 1.55, n.y + 0.5);
+      if (!p) return;
+      ctx.save();
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💬', p.x, p.y);
+      ctx.restore();
+    });
+
+    // 3. 傳送門封印提示 / 第四單元傳送點標籤
+    const zMap = window.U3_MAPS.getZoneMap(state.zoneId);
+    if (zMap.portals && zMap.portals.nextTrigger && zMap.portals.requiresBoss) {
+      const zDefPortal = getZoneDef(state.zoneId);
+      const bossLocked = isFinalCorridor()
+        ? !allFinalPhantomsDefeated()
+        : (zDefPortal && state.defeatedBosses.indexOf(zDefPortal.bossId) === -1);
+      if (bossLocked) {
+        const pp = hd.projectWorld(zMap.portals.nextTrigger.x + 0.5, 1.0, zMap.portals.nextTrigger.y + 0.5);
+        if (pp) {
+          ctx.save();
+          ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(24, 16, 22, 0.9)';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(pp.x - 46, pp.y - 12, 92, 24, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fecaca';
+          ctx.fillText('🔒 需擊敗魔王', pp.x, pp.y + 4);
+          ctx.restore();
+        }
+      }
+    }
+    if (isUnit4PortalUnlocked()) {
+      const up = hd.projectWorld(UNIT4_PORTAL_POS.x + 0.5, 1.2, UNIT4_PORTAL_POS.y + 0.5);
+      if (up) {
+        ctx.save();
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(18, 22, 34, 0.92)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(up.x - 66, up.y - 13, 132, 26, 13); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('✨ 第四單元傳送點', up.x, up.y + 4);
+        ctx.restore();
+      }
+    }
+
+    // 4. 怪物／魔王血條、警告圖示與護盾結界標籤
+    (state.zoneMonsters || []).forEach(function (m) {
+      if (!m || m.dead) return;
+      const isGiantBoss = m.isBoss;
+      const sizePx = getMonsterDrawSize(m);
+      const worldH = Math.max(0.85, (sizePx / 80) * 0.92);
+      const top = hd.projectWorld(m.x + 0.5, worldH + 0.25, m.y + 0.5);
+      if (!top) return;
+      const mShield = m.isBoss ? getBossShieldStatus(m) : null;
+      if (m.hp < m.maxHp) {
+        const bw = isGiantBoss ? 92 : 50;
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 12, 20, 0.9)';
+        ctx.strokeStyle = '#c8a253';
+        ctx.lineWidth = 1;
+        ctx.fillRect(top.x - bw / 2, top.y - 6, bw, 7);
+        ctx.strokeRect(top.x - bw / 2, top.y - 6, bw, 7);
+        ctx.fillStyle = m.noQuiz ? '#34d399' : '#f43f5e';
+        ctx.fillRect(top.x - bw / 2 + 1, top.y - 5, Math.round((bw - 2) * (m.hp / m.maxHp)), 5);
+        ctx.restore();
+      }
+      if (m.isBoss && mShield && mShield.shielded) {
+        const lbl = '🛡️ 剩 ' + mShield.remainingMobs + '怪·' + mShield.remainingLandmarks + '線索';
+        ctx.save();
+        ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+        const lw = Math.ceil(ctx.measureText(lbl).width) + 18;
+        ctx.fillStyle = 'rgba(18, 18, 30, 0.92)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(top.x - lw / 2, top.y - 34, lw, 22, 11); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, top.x, top.y - 23);
+        ctx.restore();
+      } else if (!m.isBoss) {
+        ctx.save();
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = m.noQuiz ? '#4ade80' : '#fde047';
+        ctx.fillText(m.noQuiz ? '⚔️' : '❓', top.x, top.y - 12);
+        ctx.restore();
+      }
+    });
+
+    // 5. 強化版 HD-2D 輝光武器揮砍劍氣 + 實體武器掃掠
+    const isSlashing = state.slashAnim && nowMs < state.slashAnim.until;
+    if (isSlashing) {
+      const sa = state.slashAnim;
+      const p = Math.min(1, Math.max(0, (nowMs - sa.bornMs) / (sa.until - sa.bornMs)));
+      const hp = hd.projectWorld(state.px + 0.5 + (sa.dx || 0) * 0.15, 0.65, state.py + 0.5 + (sa.dy || 0) * 0.15);
+      if (hp) {
+        const wSrc = art.WEAPON_SWING_SPRITES && (art.WEAPON_SWING_SPRITES[sa.weaponKey] || art.WEAPON_SWING_SPRITES.starter);
+        const wImg = getLoadedImg(wSrc);
+        const curAngle = (sa.angle - 1.15) + p * 2.25;
+        ctx.save();
+        ctx.globalAlpha = 1 - p * 0.35;
+        ctx.shadowColor = sa.color || '#fde047';
+        ctx.shadowBlur = 22;
+        ctx.strokeStyle = sa.color || '#fde047';
+        ctx.lineWidth = 18 * (1 - p * 0.35);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(hp.x, hp.y, 66 + p * 18, sa.angle - 1.1, curAngle + 0.15);
+        ctx.stroke();
+        ctx.strokeStyle = '#fff9e6';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(hp.x, hp.y, 70 + p * 18, sa.angle - 0.9, curAngle + 0.15);
+        ctx.stroke();
+        ctx.restore();
+
+        if (wImg) {
+          ctx.save();
+          ctx.translate(hp.x + Math.cos(curAngle) * 16, hp.y + Math.sin(curAngle) * 16);
+          ctx.rotate(curAngle + Math.PI / 2);
+          ctx.drawImage(wImg, -52, -90, 104, 104);
+          ctx.restore();
+        }
+      }
+    }
+
+    // 6. 飛行投射物 & 漂浮傷害數字
+    (state.projectiles || []).forEach(function (pr) {
+      const pp = hd.projectWorld(pr.x + 0.5, 0.55, pr.y + 0.5);
+      if (!pp) return;
+      ctx.save();
+      ctx.shadowColor = pr.color || '#38bdf8';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = pr.color || '#38bdf8';
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff9e6';
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    (state.floatTexts || []).forEach(function (ft) {
+      const life = Math.min(1, Math.max(0, (nowMs - ft.bornMs) / (ft.lifeMs || 900)));
+      const fp = hd.projectWorld(ft.x + 0.5, 1.3 + life * 0.9, ft.y + 0.5);
+      if (!fp) return;
+      ctx.save();
+      ctx.globalAlpha = 1 - life;
+      ctx.font = 'bold ' + (ft.size || 20) + 'px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(14, 12, 20, 0.92)';
+      ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, fp.x, fp.y);
+      ctx.fillStyle = ft.color || '#fef08a';
+      ctx.fillText(ft.text, fp.x, fp.y);
+      ctx.restore();
+    });
+
+    // 受擊紅暈邊框
+    if (nowMs < (state.heroVignetteUntil || 0)) {
+      const vRatio = Math.min(1, Math.max(0, (state.heroVignetteUntil - nowMs) / 360));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248, 113, 113, ' + (0.65 * vRatio).toFixed(3) + ')';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, CANVAS_W - 10, CANVAS_H - 10);
+      ctx.restore();
+    }
+  }
+
   function drawScene(nowMs) {
     const canvas = document.getElementById('gameCanvas');
     if (!canvas || !window.U3_MAPS) return;
     syncCanvasResolution(canvas);
-    if (state.bakedZoneId !== state.zoneId || !state.bakedMapCanvas) bakeZoneTerrain(state.zoneId);
-
     const ctx = canvas.getContext('2d');
     ctx.setTransform(CANVAS_DPR, 0, 0, CANVAS_DPR, 0, 0);
+
+    // 優先使用《歧路旅人》風 Three.js HD-2D 3D 引擎！
+    if (window.U3_HD2D && window.U3_HD2D.isActive && window.U3_HD2D.isActive()) {
+      window.U3_HD2D.renderFrame(state, nowMs, getArt(), getLoadedImg, {
+        isPhantomMonster: isPhantomMonster,
+        getMonsterDrawSize: getMonsterDrawSize,
+        getBossShieldStatus: getBossShieldStatus,
+        isUnit4PortalUnlocked: isUnit4PortalUnlocked,
+        UNIT4_PORTAL_POS: UNIT4_PORTAL_POS,
+        FINAL_BOSS_ID: FINAL_BOSS_ID
+      });
+      drawHd2dOverlay(ctx, nowMs);
+      return;
+    }
+
+    if (state.bakedZoneId !== state.zoneId || !state.bakedMapCanvas) bakeZoneTerrain(state.zoneId);
+
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     const cam = getCameraPos(state.px, state.py);
@@ -11642,10 +11890,16 @@
         if (lmHit) { openLandmarkCard(lmHit); return; }
 
         // 點擊第五區「第四單元傳送點」開啟 Coming Soon 過場
-        const pt = clientToCanvasCoords(canvas, ev.clientX, ev.clientY);
-        const cam = getCameraPos(state.px, state.py);
-        const wx = pt.x / DRAW_TILE + cam.camX;
-        const wy = pt.y / DRAW_TILE + cam.camY;
+        let wx = 0, wy = 0;
+        if (window.U3_HD2D && window.U3_HD2D.isActive && window.U3_HD2D.isActive()) {
+          const hit3d = window.U3_HD2D.screenToWorld(ev.clientX, ev.clientY);
+          if (hit3d) { wx = hit3d.wx; wy = hit3d.wy; }
+        } else {
+          const pt = clientToCanvasCoords(canvas, ev.clientX, ev.clientY);
+          const cam = getCameraPos(state.px, state.py);
+          wx = pt.x / DRAW_TILE + cam.camX;
+          wy = pt.y / DRAW_TILE + cam.camY;
+        }
         if (isUnit4PortalUnlocked() && Math.hypot(wx - (UNIT4_PORTAL_POS.x + 0.5), wy - (UNIT4_PORTAL_POS.y + 0.5)) <= 0.9) {
           openUnit4PortalOverlay();
           return;
@@ -11695,7 +11949,18 @@
         enterZone('zone_1_energy', 'spawn');
         blurActiveControl();
         resetViewportScroll();
-        showToast('✂️ 已進入立體紙雕預覽模式！可自由走動或使用上方快捷列／「🧭 傳送門」切換全 12 區背景');
+        showToast('✨ 已進入《歧路旅人》風 HD-2D 預覽模式！可自由走動、切換 3D 鏡頭角度與全部 12 區');
+      });
+    }
+
+    const camToggleBtn = document.getElementById('hd2dCamToggleBtn');
+    if (camToggleBtn) {
+      camToggleBtn.addEventListener('click', function () {
+        if (window.U3_HD2D && window.U3_HD2D.cycleCameraMode) {
+          const m = window.U3_HD2D.cycleCameraMode();
+          camToggleBtn.textContent = m.label;
+          showToast('🎥 已切換為 ' + m.label.replace('🎥 視角：', '') + ' 3D 鏡頭！');
+        }
       });
     }
 

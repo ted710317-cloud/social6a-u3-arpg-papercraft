@@ -1,0 +1,352 @@
+/* ==========================================================================
+   《社會勇者傳說》歧路旅人風 HD-2D 典藏版 — 典雅深炭金框樣式表
+   載入順序：位於 css/styles.css 之後，保留所有 RWD 斷點與排版結構，
+   以深炭底色、古銅金細框與溫潤象牙字，襯托 3D 耶穌光、水波反光與武器輝光。
+   ========================================================================== */
+
+:root {
+  --hd-bg: #121118;
+  --hd-panel: #1a1822;
+  --hd-panel-soft: #242130;
+  --hd-gold: #c8a253;
+  --hd-gold-bright: #f2d07a;
+  --hd-gold-dim: rgba(200, 162, 83, 0.36);
+  --hd-ivory: #f5ecd7;
+  --hd-muted: #c2b8a3;
+  --hd-emerald: #1f4c44;
+  --hd-emerald-dark: #14332d;
+  --hd-crimson: #5c2428;
+  --hd-crimson-dark: #3d1619;
+
+  --dq-bg: #1a1822;
+  --dq-bg-soft: #242130;
+  --dq-border: #f5ecd7;
+  --dq-gold: #c8a253;
+  --dq-gold-bright: #f2d07a;
+  --dq-warn: #f2d07a;
+  --dq-danger: #e05a4a;
+  --dq-success: #52d189;
+  --tech-teal: #1f5c52;
+  --tech-teal-dark: #143d36;
+  --tech-sky: #3b7ea1;
+  --tech-coral: #a3433a;
+}
+
+/* ==========================================================================
+   1. 深邃旅人手札氛圍背景
+   ========================================================================== */
+body {
+  color: var(--hd-ivory);
+  background-color: #0e0d13;
+  background-image:
+    radial-gradient(ellipse 85% 55% at 15% 12%, rgba(200, 162, 83, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 75% 50% at 88% 14%, rgba(56, 128, 168, 0.14) 0%, transparent 58%),
+    radial-gradient(ellipse 65% 45% at 50% 92%, rgba(124, 52, 48, 0.12) 0%, transparent 60%),
+    linear-gradient(180deg, #0d0c12 0%, #16141f 52%, #0b0a0f 100%);
+}
+
+/* ==========================================================================
+   2. 3D HD-2D 畫布與《歧路旅人》移軸微距景深柔焦帶
+   ========================================================================== */
+.game-viewport {
+  position: relative;
+  border-radius: 10px;
+  border: 2px solid var(--hd-gold);
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 208, 122, 0.25),
+    0 10px 28px rgba(0, 0, 0, 0.72);
+  background: #121118;
+  overflow: hidden;
+}
+
+.hd2d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.rpg-canvas {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
+}
+
+/* 上下移軸景深柔焦帶（Tilt-Shift DOF，極輕量不影響 60fps） */
+.hd2d-tilt-top,
+.hd2d-tilt-bot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12%;
+  pointer-events: none;
+  z-index: 3;
+  backdrop-filter: blur(2.1px);
+  -webkit-backdrop-filter: blur(2.1px);
+}
+
+.hd2d-tilt-top {
+  top: 0;
+  background: linear-gradient(180deg, rgba(12, 10, 18, 0.34) 0%, rgba(12, 10, 18, 0) 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
+  mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
+}
+
+.hd2d-tilt-bot {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(12, 10, 18, 0.36) 0%, rgba(12, 10, 18, 0) 100%);
+  -webkit-mask-image: linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
+  mask-image: linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
+}
+
+/* ==========================================================================
+   3. 典藏旅人掌機外框與握把（深寶石綠 × 深酒紅 ＋ 古銅金飾邊）
+   ========================================================================== */
+.switch-console {
+  border-radius: 26px;
+  border: 2px solid var(--hd-gold-dim);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 28px 64px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(242, 208, 122, 0.25);
+}
+
+.joycon-left {
+  background: linear-gradient(180deg, #215249 0%, #173d36 52%, #102a25 100%);
+  border-right: 2px solid var(--hd-gold);
+  border-radius: 24px 0 0 24px;
+  box-shadow:
+    inset 2px 2px 10px rgba(242, 208, 122, 0.14),
+    inset -3px -3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.joycon-right {
+  background: linear-gradient(180deg, #6e292d 0%, #521d21 52%, #391215 100%);
+  border-left: 2px solid var(--hd-gold);
+  border-radius: 0 24px 24px 0;
+  box-shadow:
+    inset -2px 2px 10px rgba(242, 208, 122, 0.14),
+    inset 3px -3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.joycon-rail-badge {
+  background: rgba(18, 17, 24, 0.78);
+  color: var(--hd-gold-bright);
+  border: 1px solid var(--hd-gold);
+  letter-spacing: 0.08em;
+}
+
+.joycon-btn,
+.joycon-mini-btn {
+  background: linear-gradient(180deg, #262330 0%, #17151f 100%);
+  color: var(--hd-ivory);
+  border: 1.5px solid var(--hd-gold);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(242, 208, 122, 0.2);
+}
+
+.joycon-btn:hover,
+.joycon-mini-btn:hover {
+  background: linear-gradient(180deg, #322e40 0%, #201d2b 100%);
+  border-color: var(--hd-gold-bright);
+  color: var(--hd-gold-bright);
+}
+
+.joycon-prompt-pill {
+  background: rgba(18, 17, 24, 0.68);
+  color: var(--hd-muted);
+  border: 1px solid var(--hd-gold-dim);
+}
+
+.switch-screen {
+  background: #0d0c12;
+  border-top: 8px solid #17151f;
+  border-bottom: 8px solid #17151f;
+}
+
+/* ==========================================================================
+   4. 古銅金框視窗、HUD、按鈕與覆蓋層
+   ========================================================================== */
+.dq-window {
+  background: linear-gradient(180deg, rgba(28, 25, 36, 0.96) 0%, rgba(19, 17, 26, 0.98) 100%);
+  color: var(--hd-ivory);
+  border: 2px solid var(--hd-gold);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 208, 122, 0.28),
+    0 10px 26px rgba(0, 0, 0, 0.62);
+}
+
+.dq-window-title {
+  color: var(--hd-gold-bright);
+  font-family: var(--font-serif);
+  letter-spacing: 0.08em;
+}
+
+.rpg-title {
+  color: var(--hd-gold-bright) !important;
+  font-family: var(--font-serif);
+  letter-spacing: 0.04em;
+}
+
+.zone-pill,
+.timer-pill,
+.top-mini-pill {
+  background: rgba(18, 17, 24, 0.86);
+  color: var(--hd-ivory);
+  border: 1px solid var(--hd-gold);
+}
+
+.top-mini-pill:hover {
+  background: rgba(200, 162, 83, 0.22);
+  color: var(--hd-gold-bright);
+}
+
+.dq-btn {
+  background: linear-gradient(180deg, #2a2636 0%, #1b1824 100%);
+  color: var(--hd-ivory);
+  border: 1.5px solid var(--hd-gold);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+.dq-btn:hover:not(:disabled) {
+  border-color: var(--hd-gold-bright);
+  color: var(--hd-gold-bright);
+  filter: brightness(1.08);
+}
+
+.dq-btn-primary {
+  background: linear-gradient(180deg, #b88a35 0%, #8e6720 100%);
+  color: #141118 !important;
+  border-color: #f6df98;
+  font-weight: 900;
+}
+
+.dq-btn-gold {
+  background: linear-gradient(180deg, #3f311b 0%, #2b2112 100%);
+  color: var(--hd-gold-bright) !important;
+  border-color: var(--hd-gold-bright);
+}
+
+.dq-btn-hd2d-preview {
+  background: linear-gradient(180deg, #22665b 0%, #16473f 100%);
+  color: #f6efd9 !important;
+  border: 1.5px solid #f2d07a;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(34, 102, 91, 0.42);
+}
+
+.dq-btn-hd2d-preview:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2b7b6e 0%, #1c584f 100%);
+  color: #fff6dc !important;
+}
+
+.dq-input {
+  background: #100f16;
+  color: var(--hd-ivory);
+  border: 1.5px solid var(--hd-gold-dim);
+}
+.dq-input:focus {
+  border-color: var(--hd-gold-bright);
+  box-shadow: 0 0 0 3px rgba(242, 208, 122, 0.22);
+}
+
+/* 標題頁 HD-2D 徽章 */
+.hd2d-edition-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(24, 21, 32, 0.92) 0%, rgba(16, 14, 22, 0.95) 100%);
+  color: var(--hd-gold-bright);
+  border: 1.5px solid var(--hd-gold-bright);
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  z-index: 4;
+}
+
+.cover-hero-banner {
+  position: relative;
+  border-bottom: 2px solid var(--hd-gold);
+}
+
+.cover-top-badges {
+  background: rgba(18, 17, 24, 0.92);
+  border-bottom: 1px solid var(--hd-gold-dim);
+  color: var(--hd-muted);
+}
+
+/* 快捷預覽列（頂部 12 區＋視角切換） */
+.hd2d-preview-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(20, 18, 28, 0.92);
+  color: var(--hd-ivory);
+  border: 1.5px solid var(--hd-gold);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hd2d-preview-strip .pc-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.hd2d-preview-strip button {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #23202e;
+  color: var(--hd-ivory);
+  border: 1px solid var(--hd-gold-dim);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hd2d-preview-strip button:hover {
+  background: rgba(200, 162, 83, 0.25);
+  border-color: var(--hd-gold-bright);
+  color: var(--hd-gold-bright);
+}
+
+.hd2d-preview-strip button.hd2d-cam-btn {
+  background: #1f4c44;
+  border-color: #f2d07a;
+  color: #f5ecd7;
+}
+
+.zone-banner {
+  background: linear-gradient(90deg, rgba(16, 14, 22, 0.9) 0%, rgba(28, 24, 38, 0.96) 50%, rgba(16, 14, 22, 0.9) 100%);
+  color: var(--hd-gold-bright);
+  border: 1.5px solid var(--hd-gold);
+  font-family: var(--font-serif);
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.zelda-hud {
+  background: linear-gradient(180deg, rgba(24, 22, 32, 0.96) 0%, rgba(16, 15, 22, 0.96) 100%);
+  border: 1.5px solid var(--hd-gold);
+}
+
+.zelda-item-frame {
+  border-color: var(--hd-gold);
+  background: #14121b;
+}
+
+.zelda-magic-fill {
+  background: linear-gradient(90deg, #b88a35 0%, #f5d882 100%);
+}

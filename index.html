@@ -3,63 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>《社會勇者傳說》立體紙雕繪本版｜The Legend of Social Studies Heroes</title>
-  <meta name="description" content="The Legend of Social Studies Heroes — 國小六上社會第三單元「迎向科技發展新挑戰」探索式複習 ARPG 立體紙雕繪本版：12大紙雕分區背景、纖維卡紙質感、層疊剪紙森林與動態紙雕生態">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235B8675'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23DFAA44' stroke-width='2.5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='30' font-weight='bold' fill='%23FBF6EA' font-family='sans-serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
+  <title>《社會勇者傳說》HD-2D 歧路旅人風典藏版｜The Legend of Social Studies Heroes</title>
+  <meta name="description" content="The Legend of Social Studies Heroes — 國小六上社會 HD-2D 歧路旅人風典藏版：Three.js 3D 立體微縮場景、動態光影、體積陽光光束、40 座 3D 台座知識地標、人物與魔王立牌軟陰影">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a1822'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23f2d07a' stroke-width='2.5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='26' font-weight='bold' fill='%23f5ecd7' font-family='serif'%3EHD%3C/text%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css?v=20261223g">
-  <link rel="stylesheet" href="css/papercraft.css?v=20261226p2">
+  <link rel="stylesheet" href="css/hd2d.css?v=20261229h2">
 
-  <!-- Firebase JS SDK v10 compat（跨裝置學生存檔＋教師進度面板） -->
+  <!-- Firebase JS SDK v10 compat（與原版共用跨裝置學生存檔＋教師進度面板） -->
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <!-- QR Code 生成套件（選配：離線存檔碼掃描） -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 
-  <!-- 題庫、世界內容、美術清單、紙雕渲染模組與核心模組 -->
+  <!-- 題庫、世界內容、美術清單、HD-2D Three.js 引擎與核心模組 -->
   <script defer src="data/questions.js"></script>
   <script defer src="data/world_content.js?v=20261224d"></script>
   <script defer src="js/art_manifest.js?v=20261223j"></script>
   <script defer src="js/maps.js?v=20261220s"></script>
-  <script defer src="js/papercraft_renderer.js?v=20261226p2"></script>
+  <script type="module" src="js/hd2d_renderer.js?v=20261229h2"></script>
   <script defer src="js/save.js?v=20261226a"></script>
-  <script defer src="js/engine.js?v=20261226p2"></script>
+  <script defer src="js/engine.js?v=20261229h2"></script>
 </head>
 <body>
-  <!-- 全螢幕多層立體紙雕繪本背景（山巒、雲朵、柔和世界色陰影） -->
-  <div class="papercraft-bg-diorama" aria-hidden="true">
-    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="pcBgShadow" x="-10%" y="-10%" width="125%" height="130%">
-          <feDropShadow dx="0" dy="-6" stdDeviation="12" flood-color="#140B06" flood-opacity="0.45"/>
-        </filter>
-        <filter id="pcCloudShadow" x="-15%" y="-15%" width="130%" height="140%">
-          <feDropShadow dx="4" dy="8" stdDeviation="8" flood-color="#1A0F08" flood-opacity="0.32"/>
-        </filter>
-      </defs>
-      <!-- 遠方柔雲剪紙 -->
-      <g filter="url(#pcCloudShadow)" opacity="0.55">
-        <path d="M90,145 Q130,90 195,112 Q245,68 310,110 Q365,105 385,150 Q380,170 355,172 L110,172 Q82,168 90,145 Z" fill="#D6C3A1" stroke="#5A3A28" stroke-width="1.5"/>
-        <path d="M1190,120 Q1230,72 1285,92 Q1335,52 1395,90 Q1455,86 1475,130 Q1470,148 1445,150 L1215,150 Q1185,146 1190,120 Z" fill="#C9B694" stroke="#5A3A28" stroke-width="1.5"/>
-        <path d="M580,82 Q615,48 665,62 Q705,36 750,64 Q790,62 802,90 L595,96 Q574,94 580,82 Z" fill="#C4B08D" stroke="#5A3A28" stroke-width="1.2"/>
-      </g>
-      <!-- 遠山剪紙層（鼠尾草灰綠） -->
-      <path filter="url(#pcBgShadow)" d="M-20,560 Q180,380 410,490 T880,450 T1320,500 T1630,400 L1630,920 L-20,920 Z" fill="#4B5D4E" stroke="#FBF6EA" stroke-opacity="0.22" stroke-width="2"/>
-      <!-- 中山剪紙層（暖橄欖綠） -->
-      <path filter="url(#pcBgShadow)" d="M-20,650 Q230,490 500,595 T1020,555 T1630,610 L1630,920 L-20,920 Z" fill="#3D4C3E" stroke="#FBF6EA" stroke-opacity="0.18" stroke-width="2"/>
-      <!-- 近景丘陵剪紙層（暖胡桃木棕） -->
-      <path filter="url(#pcBgShadow)" d="M-20,745 Q290,610 620,715 T1220,680 T1630,735 L1630,920 L-20,920 Z" fill="#35251A" stroke="#FBF6EA" stroke-opacity="0.14" stroke-width="2"/>
-      <!-- 前景剪紙樹葉角飾 -->
-      <g filter="url(#pcCloudShadow)" opacity="0.88">
-        <path d="M-25,840 Q65,730 140,795 Q110,855 15,890 Z" fill="#5A7557" stroke="#2D1D14" stroke-width="2"/>
-        <path d="M1625,830 Q1530,720 1455,785 Q1485,848 1585,890 Z" fill="#546D52" stroke="#2D1D14" stroke-width="2"/>
-      </g>
-    </svg>
-  </div>
   <div class="rpg-shell">
     <div class="switch-console">
       <div class="orientation-hint" role="note">
@@ -151,10 +121,11 @@
           </div>
         </section>
 
-        <!-- 紙雕預覽模式快捷列（點「免登入・快速預覽紙雕背景」時顯示） -->
-        <div class="papercraft-preview-strip hidden" id="papercraftPreviewStrip" role="region" aria-label="紙雕背景快速切換列">
-          <span>✂️ <strong>紙雕背景預覽模式</strong>（不影響雲端存檔，可自由切換全 12 區）：</span>
+        <!-- HD-2D 預覽模式快捷列（可切換全 12 區與 3D 鏡頭角度） -->
+        <div class="hd2d-preview-strip hidden" id="papercraftPreviewStrip" role="region" aria-label="HD-2D 世界快速切換列">
+          <span>✨ <strong>HD-2D 預覽模式</strong>（不影響雲端存檔，可自由切換全 12 區與鏡頭）：</span>
           <div class="pc-strip-actions">
+            <button type="button" class="hd2d-cam-btn" id="hd2dCamToggleBtn">🎥 視角：經典 42°</button>
             <button type="button" data-pc-zone="zone_1_energy">3-1 能源谷</button>
             <button type="button" data-pc-zone="zone_2_biotech">3-2 生技園</button>
             <button type="button" data-pc-zone="zone_3_media">3-3 迷霧街</button>
@@ -169,7 +140,10 @@
         <!-- 主遊戲畫面容器 -->
         <main class="rpg-stage">
           <div class="game-viewport">
-            <canvas id="gameCanvas" class="rpg-canvas" width="1280" height="800" aria-label="The Legend of Social Studies Heroes｜六上社會第三單元 ARPG 探索地圖"></canvas>
+            <canvas id="hd2dCanvas" class="hd2d-canvas" width="1280" height="800" aria-hidden="true"></canvas>
+            <div class="hd2d-tilt-top" aria-hidden="true"></div>
+            <div class="hd2d-tilt-bot" aria-hidden="true"></div>
+            <canvas id="gameCanvas" class="rpg-canvas" width="1280" height="800" aria-label="The Legend of Social Studies Heroes｜六上社會 HD-2D 歧路旅人風探索地圖"></canvas>
 
             <!-- 進區提示橫幅 -->
             <div class="zone-banner hidden" id="zoneBannerOverlay" aria-live="polite"></div>
@@ -179,7 +153,7 @@
               <div class="title-card dq-window cover-title-card">
                 <!-- 主視覺封面畫布（16:9 定稿封面＋底部資訊條，不遮擋勇者與標題印章） -->
                 <div class="cover-hero-banner" aria-label="The Legend of Social Studies Heroes 遊戲封面">
-                  <span class="papercraft-edition-stamp">✂️ 立體紙雕繪本版</span>
+                  <span class="hd2d-edition-stamp">✨ 歧路旅人風 HD-2D 版</span>
                   <img class="cover-hero-img" src="./assets/cover.jpg" alt="The Legend of Social Studies Heroes 封面（朕製）" />
                 </div>
                 <div class="cover-top-badges">
@@ -231,8 +205,8 @@
                     <button type="submit" class="dq-btn dq-btn-primary" id="loginSubmitBtn">
                       <span class="dq-cursor" aria-hidden="true">▶</span>讀取進度 ／ 進入創角
                     </button>
-                    <button type="button" class="dq-btn dq-btn-papercraft-preview" id="quickPapercraftPreviewBtn" style="width:100%;margin-top:8px;">
-                      ✂️ 免登入・快速預覽全 12 區紙雕背景
+                    <button type="button" class="dq-btn dq-btn-hd2d-preview" id="quickPapercraftPreviewBtn" style="width:100%;margin-top:8px;">
+                      ✨ 免登入・快速預覽全 12 區 HD-2D 世界
                     </button>
                     <div class="lobby-secondary-actions lobby-secondary-three">
                       <button type="button" class="dq-btn dq-btn-gold" id="openLeaderboardFromTitleBtn">
