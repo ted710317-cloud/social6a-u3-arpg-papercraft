@@ -12102,6 +12102,15 @@
       } else if ((ev.code === 'KeyV' || ev.key === 'v' || ev.key === 'V') && state.started && !state.battle && !state.modalType && !state.dialog) {
         ev.preventDefault();
         if (typeof cycleHd2dCameraAngle === 'function') cycleHd2dCameraAngle();
+      } else if ((ev.code === 'KeyZ' || ev.key === 'z' || ev.key === 'Z') && state.started && !state.battle && !state.modalType && !state.dialog) {
+        ev.preventDefault();
+        if (typeof cycleHd2dZoom === 'function') cycleHd2dZoom();
+      } else if ((ev.key === '=' || ev.key === '+') && state.started && !state.battle && !state.modalType && !state.dialog) {
+        ev.preventDefault();
+        if (typeof adjustHd2dZoom === 'function') adjustHd2dZoom(-0.08);
+      } else if ((ev.key === '-' || ev.key === '_') && state.started && !state.battle && !state.modalType && !state.dialog) {
+        ev.preventDefault();
+        if (typeof adjustHd2dZoom === 'function') adjustHd2dZoom(0.08);
       } else if (ev.code === 'Escape' && state.modalType) {
         closeModal();
       } else if (ev.code === 'Escape' && window.U3_TEST_MODE) {
@@ -12211,9 +12220,41 @@
       showToast('🎥 已切換為 ' + m.label.replace('🎥 視角：', '') + ' 3D 鏡頭！');
     }
 
+    function updateZoomBtnLabel(label) {
+      const zBtn = document.getElementById('topbarZoomBtn');
+      if (zBtn) zBtn.textContent = '🔍 ' + label;
+    }
+
+    function cycleHd2dZoom() {
+      if (!(window.U3_HD2D && window.U3_HD2D.cycleZoom)) return;
+      const z = window.U3_HD2D.cycleZoom();
+      updateZoomBtnLabel(z.label);
+      showToast('🔍 鏡頭縮放：' + z.label + '（' + z.desc + '）');
+    }
+
+    function adjustHd2dZoom(delta) {
+      if (!(window.U3_HD2D && window.U3_HD2D.adjustZoom)) return;
+      const z = window.U3_HD2D.adjustZoom(delta);
+      updateZoomBtnLabel(z.label);
+    }
+
     const topbarCamBtn = document.getElementById('topbarCamToggleBtn');
     if (topbarCamBtn) {
       topbarCamBtn.addEventListener('click', cycleHd2dCameraAngle);
+    }
+
+    const topbarZoomBtn = document.getElementById('topbarZoomBtn');
+    if (topbarZoomBtn) {
+      topbarZoomBtn.addEventListener('click', cycleHd2dZoom);
+    }
+
+    if (canvas) {
+      canvas.addEventListener('wheel', function (ev) {
+        if (!state.started || state.battle || state.modalType || state.dialog || state.activeLandmark) return;
+        if (!(window.U3_HD2D && window.U3_HD2D.isActive && window.U3_HD2D.isActive())) return;
+        ev.preventDefault();
+        adjustHd2dZoom(ev.deltaY > 0 ? 0.06 : -0.06);
+      }, { passive: false });
     }
 
     const camToggleBtn = document.getElementById('hd2dCamToggleBtn');

@@ -159,6 +159,14 @@ let scene = null;
 let camera = null;
 let camMode = 'classic';
 let camFocus = new THREE.Vector3(6, 0, 5);
+const ZOOM_PRESETS = [
+  { label: '1.0x', factor: 1.0, desc: '標準距離' },
+  { label: '1.3x', factor: 0.76, desc: '拉近視野' },
+  { label: '1.6x', factor: 0.58, desc: '特寫微縮' }
+];
+let zoomPresetIdx = 0;
+let zoomFactorTarget = 1.0;
+let curZoomFactor = 1.0;
 let currentZoneId = null;
 let terrainRefreshedAtCount = -1;
 
@@ -1446,11 +1454,16 @@ function renderFrame(state, nowMs, art, getLoadedImg, helpers) {
   const zMap = window.U3_MAPS.getZoneMap(state.zoneId);
   const dims = window.U3_MAPS.getZoneDims(state.zoneId);
 
+  // 等比例平滑縮放鏡頭（維持 42° / 32° / 54° 原有俯角）
+  curZoomFactor += (zoomFactorTarget - curZoomFactor) * 0.14;
+  const edgePadX = 6.8 * curZoomFactor;
+  const edgePadZTop = 5.0 * curZoomFactor;
+  const edgePadZBot = 4.0 * curZoomFactor;
   // 若切換分區則重建 3D 場景並立即對齊鏡頭（避免切區瞬移時點擊座標偏移）
-  const minCamX = Math.min(dims.w / 2, 6.8);
-  const maxCamX = Math.max(dims.w / 2, dims.w - 6.8);
-  const minCamZ = Math.min(dims.h / 2, 5.0);
-  const maxCamZ = Math.max(dims.h / 2, dims.h - 4.0);
+  const minCamX = Math.min(dims.w / 2, edgePadX);
+  const maxCamX = Math.max(dims.w / 2, dims.w - edgePadX);
+  const minCamZ = Math.min(dims.h / 2, edgePadZTop);
+  const maxCamZ = Math.max(dims.h / 2, dims.h - edgePadZBot);
   if (currentZoneId !== state.zoneId) {
     buildZone3D(state.zoneId, zMap, dims, art, getLoadedImg);
     camFocus.set(
@@ -1531,8 +1544,12 @@ function renderFrame(state, nowMs, art, getLoadedImg, helpers) {
     shakeY = (Math.random() - 0.5) * amp;
   }
 
-  camera.position.set(camFocus.x + shakeX, mode.height + shakeY, camFocus.z + mode.dist);
-  camera.lookAt(camFocus.x, 0.35, camFocus.z + mode.lookZOffset);
+  camera.position.set(
+    camFocus.x + shakeX,
+    mode.height * curZoomFactor + shakeY,
+    camFocus.z + mode.dist * curZoomFactor
+  );
+  camera.lookAt(camFocus.x, 0.35 + (1 - curZoomFactor) * 0.35, camFocus.z + mode.lookZOffset * curZoomFactor);
 
   // 主光源跟隨視野中心，讓陰影永遠最高解析
   const mood = getMood(state.zoneId);
@@ -1597,6 +1614,23 @@ function getCameraMode() {
   return CAMERA_MODES[camMode] || CAMERA_MODES.classic;
 }
 
+function getZoomLabel() {
+  const approx = (1 / Math.max(0.45, zoomFactorTarget));
+  return approx.toFixed(1) + 'x';
+}
+
+function cycleZoom() {
+  zoomPresetIdx = (zoomPresetIdx + 1) % ZOOM_PRESETS.length;
+  const p = ZOOM_PRESETS[zoomPresetIdx];
+  zoomFactorTarget = p.factor;
+  return { label: p.label, desc: p.desc, factor: p.factor };
+}
+
+function adjustZoom(deltaFactor) {
+  zoomFactorTarget = Math.max(0.5, Math.min(1.15, zoomFactorTarget + deltaFactor));
+  return { label: getZoomLabel(), factor: zoomFactorTarget };
+}
+
 /* ---------- 11. 自動掛載與對外介面 ---------- */
 function tryAutoInit() {
   const c = document.getElementById('hd2dCanvas');
@@ -1617,5 +1651,8 @@ window.U3_HD2D = {
   screenToWorld,
   cycleCameraMode,
   getCameraMode,
+  cycleZoom,
+  adjustZoom,
+  getZoomLabel,
   ZONE_HD2D_MOODS
 };

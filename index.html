@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css?v=20261223g">
-  <link rel="stylesheet" href="css/hd2d.css?v=20261229h5">
+  <link rel="stylesheet" href="css/hd2d.css?v=20261229h7">
 
   <!-- Firebase JS SDK v10 compat（與原版共用跨裝置學生存檔＋教師進度面板） -->
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -25,9 +25,9 @@
   <script defer src="data/world_content.js?v=20261224d"></script>
   <script defer src="js/art_manifest.js?v=20261223j"></script>
   <script defer src="js/maps.js?v=20261220s"></script>
-  <script type="module" src="js/hd2d_renderer.js?v=20261229h6"></script>
+  <script type="module" src="js/hd2d_renderer.js?v=20261229h7"></script>
   <script defer src="js/save.js?v=20261226a"></script>
-  <script defer src="js/engine.js?v=20261229h6"></script>
+  <script defer src="js/engine.js?v=20261229h7"></script>
 </head>
 <body>
   <div class="rpg-shell">
@@ -72,6 +72,7 @@
           </div>
           <div class="topbar-right">
             <button type="button" class="top-mini-pill hd2d-topbar-cam-btn" id="topbarCamToggleBtn" title="切換 HD-2D 3D 鏡頭角度（快捷鍵 V）">🎥 42°</button>
+            <button type="button" class="top-mini-pill hd2d-topbar-cam-btn" id="topbarZoomBtn" title="拉近／切換 3D 鏡頭縮放倍率（快捷鍵 Z 或滑鼠滾輪）">🔍 1.0x</button>
             <button type="button" class="top-mini-pill" id="zoneWarpBtn" title="快速傳送至已解鎖分區">🧭 傳送門</button>
             <button type="button" class="top-mini-pill" id="returnHomeTopBtn" title="安全存檔並返回個人紀錄室">🏠 返回主畫面</button>
             <span class="timer-pill" id="bossProgressPill" title="全單元 Boss 通關數">👑 0/5區</span>
@@ -82,6 +83,7 @@
         <!-- 手機版精簡漢堡功能抽屜 -->
         <div class="mobile-menu-drawer hidden" id="mobileMenuDrawer" role="menu" aria-label="手機版快捷功能選單">
           <button type="button" class="mobile-menu-item" data-proxy-target="topbarCamToggleBtn">🎥 切換 3D 視角</button>
+          <button type="button" class="mobile-menu-item" data-proxy-target="topbarZoomBtn">🔍 拉近 3D 鏡頭</button>
           <button type="button" class="mobile-menu-item" data-proxy-target="zoneWarpBtn">🧭 傳送門</button>
           <button type="button" class="mobile-menu-item" data-proxy-target="openEquipBtn">🎒 裝備換裝</button>
           <button type="button" class="mobile-menu-item" data-proxy-target="openCodexBtn">📖 圖鑑</button>
