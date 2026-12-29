@@ -475,6 +475,16 @@ body {
   .zelda-hud .zelda-hud-life {
     flex: 0 0 auto;
   }
+
+  /* 手機橫向：拉高方向鍵與攻擊鍵，並在攻擊鍵與必殺鍵之間保留防誤觸間距 */
+  .switch-console:not(:has(.title-overlay:not(.hidden))):not(:has(.battle-overlay:not(.hidden))):not(:has(.dialog-overlay:not(.hidden))):not(:has(.landmark-overlay:not(.hidden))) .joycon-left {
+    bottom: max(48px, calc(44px + env(safe-area-inset-bottom)));
+  }
+
+  .switch-console:not(:has(.title-overlay:not(.hidden))):not(:has(.battle-overlay:not(.hidden))):not(:has(.dialog-overlay:not(.hidden))):not(:has(.landmark-overlay:not(.hidden))) .joycon-right {
+    bottom: max(18px, calc(14px + env(safe-area-inset-bottom)));
+    gap: 24px;
+  }
 }
 
 @media (orientation: portrait) and (max-width: 719px) {
@@ -488,8 +498,18 @@ body {
     top: 36px;
   }
 
+  /* 手機直向：拉高方向鍵與攻擊鍵、加大必殺鍵間距，並同步抬升底部預覽列 */
+  .switch-console:not(:has(.title-overlay:not(.hidden))):not(:has(.battle-overlay:not(.hidden))):not(:has(.dialog-overlay:not(.hidden))):not(:has(.landmark-overlay:not(.hidden))) .joycon-left {
+    bottom: max(56px, calc(52px + env(safe-area-inset-bottom)));
+  }
+
+  .switch-console:not(:has(.title-overlay:not(.hidden))):not(:has(.battle-overlay:not(.hidden))):not(:has(.dialog-overlay:not(.hidden))):not(:has(.landmark-overlay:not(.hidden))) .joycon-right {
+    bottom: max(22px, calc(18px + env(safe-area-inset-bottom)));
+    gap: 28px;
+  }
+
   .switch-console:not(:has(.title-overlay:not(.hidden))):not(:has(.battle-overlay:not(.hidden))) .hd2d-preview-strip {
     max-width: 92vw;
-    bottom: max(142px, calc(134px + env(safe-area-inset-bottom)));
+    bottom: max(194px, calc(186px + env(safe-area-inset-bottom)));
   }
 }
