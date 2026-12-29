@@ -157,6 +157,10 @@ let canvasEl = null;
 let renderer = null;
 let scene = null;
 let camera = null;
+let viewCssW = CANVAS_W;
+let viewCssH = CANVAS_H;
+let lastAspect = CANVAS_W / CANVAS_H;
+const baseFovDesktop = 30;
 let camMode = 'classic';
 let camFocus = new THREE.Vector3(6, 0, 5);
 const ZOOM_PRESETS = [
@@ -526,7 +530,7 @@ function init(canvas) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(30, CANVAS_W / CANVAS_H, 0.5, 130);
+    camera = new THREE.PerspectiveCamera(baseFovDesktop, CANVAS_W / CANVAS_H, 0.5, 130);
 
     // 主光源（帶軟陰影，行動端自動降為 512x512 兼顧流暢度）
     sunLight = new THREE.DirectionalLight(0xfff0cc, 2.2);
@@ -561,6 +565,7 @@ function init(canvas) {
     scene.add(worldGroup, entityGroup, fxGroup);
 
     initialized = true;
+    syncViewportSize();
     return true;
   } catch (err) {
     console.warn('[HD-2D] WebGL initialization failed, falling back to 2D:', err);
@@ -1493,8 +1498,31 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
 }
 
 /* ---------- 9. 每一幀渲染主函式 ---------- */
+function syncViewportSize() {
+  if (!renderer || !camera || !canvasEl) return;
+  const rect = canvasEl.getBoundingClientRect();
+  if (rect.width < 40 || rect.height < 40) return;
+  const cssW = Math.round(rect.width);
+  const cssH = Math.round(rect.height);
+  const aspect = cssW / cssH;
+  if (Math.abs(cssW - viewCssW) > 1 || Math.abs(cssH - viewCssH) > 1 || Math.abs(aspect - lastAspect) > 0.004) {
+    viewCssW = cssW;
+    viewCssH = cssH;
+    lastAspect = aspect;
+    const dpr = Math.min(window.devicePixelRatio || 1, cssW < 900 ? 1.5 : 1.75);
+    const bufW = Math.min(1600, Math.max(320, Math.round(cssW * dpr)));
+    const bufH = Math.min(1200, Math.max(200, Math.round(cssH * dpr)));
+    renderer.setPixelRatio(1);
+    renderer.setSize(bufW, bufH, false);
+    camera.aspect = aspect;
+    camera.fov = aspect < 0.85 ? Math.max(baseFovDesktop, 52) : (aspect < 1.25 ? Math.max(baseFovDesktop, 43) : baseFovDesktop);
+    camera.updateProjectionMatrix();
+  }
+}
+
 function renderFrame(state, nowMs, art, getLoadedImg, helpers) {
   if (!initialized || !renderer || !scene || !camera || !window.U3_MAPS) return;
+  syncViewportSize();
   const zMap = window.U3_MAPS.getZoneMap(state.zoneId);
   const dims = window.U3_MAPS.getZoneDims(state.zoneId);
 
@@ -1608,8 +1636,8 @@ function projectWorld(wx, wy, wz) {
   tempVec3.project(camera);
   if (tempVec3.z > 1 || tempVec3.z < -1) return null;
   return {
-    x: (tempVec3.x * 0.5 + 0.5) * CANVAS_W,
-    y: (-tempVec3.y * 0.5 + 0.5) * CANVAS_H
+    x: (tempVec3.x * 0.5 + 0.5) * viewCssW,
+    y: (-tempVec3.y * 0.5 + 0.5) * viewCssH
   };
 }
 
@@ -1691,6 +1719,8 @@ window.U3_HD2D = {
   cycleZoom,
   adjustZoom,
   getZoomLabel,
+  getViewWidth: () => viewCssW,
+  getViewHeight: () => viewCssH,
   getPerfStats: () => renderer ? {
     calls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,

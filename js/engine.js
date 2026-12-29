@@ -8234,30 +8234,37 @@
 
   /* ---------- Canvas 主繪製函式 ---------- */
   /* ---------- HD-2D 透明上層 HUD／標籤／輝光劍氣疊加繪製 ---------- */
-  function drawHd2dOverlay(ctx, nowMs) {
+  function drawHd2dOverlay(ctx, nowMs, ovW, ovH) {
     const hd = window.U3_HD2D;
-    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    const W = ovW || CANVAS_W;
+    const H = ovH || CANVAS_H;
+    ctx.clearRect(0, 0, W, H);
     const art = getArt();
+    const pRef0 = hd.projectWorld(state.px + 0.5, 0.5, state.py + 0.5);
+    const pRef1 = hd.projectWorld(state.px + 1.5, 0.5, state.py + 0.5);
+    const tilePx = (pRef0 && pRef1) ? Math.max(24, Math.min(130, Math.hypot(pRef1.x - pRef0.x, pRef1.y - pRef0.y))) : 68;
+    const fxScale = Math.max(0.52, Math.min(1.45, tilePx / 72));
 
     // 1. 40 座課本知識地標：典雅深炭金框書籤標籤（精準鎖定 3D 地標正上方）
-    const bob = Math.sin(nowMs * 0.0045) * 4;
+    const bob = Math.sin(nowMs * 0.0045) * 4 * fxScale;
+    const isCompactHud = fxScale < 0.85;
     (state.zoneLandmarks || []).forEach(function (lm) {
       const isRead = !!state.readLandmarks[lm.id];
       const isHover = state.hoverLandmarkId === lm.id;
       const topPos = hd.projectWorld(lm.tileX + lm.wTiles * 0.5, Math.max(1.5, lm.hTiles * 0.92) + 0.95, lm.tileY + lm.hTiles * 0.5);
-      if (!topPos || topPos.x < -80 || topPos.x > CANVAS_W + 80 || topPos.y < -40 || topPos.y > CANVAS_H + 40) return;
+      if (!topPos || topPos.x < -80 || topPos.x > W + 80 || topPos.y < -40 || topPos.y > H + 40) return;
       const bx = topPos.x;
-      const by = topPos.y + (isRead ? 0 : bob) - (isHover ? 6 : 0);
+      const by = topPos.y + (isRead ? 0 : bob) - (isHover ? 6 * fxScale : 0);
       const label = isRead ? '✓ 已讀' : '📖 點我';
       ctx.save();
-      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
-      const pw = 76;
-      const ph = 24;
+      ctx.font = 'bold ' + (isCompactHud ? 11 : 13) + 'px "Noto Sans TC", sans-serif';
+      const pw = isCompactHud ? 62 : 76;
+      const ph = isCompactHud ? 20 : 24;
       ctx.fillStyle = isRead ? 'rgba(20, 56, 46, 0.92)' : 'rgba(24, 20, 30, 0.92)';
       ctx.strokeStyle = isHover ? '#fef08a' : (isRead ? '#34d399' : '#e0b85a');
       ctx.lineWidth = isHover ? 2.4 : 1.7;
       ctx.beginPath();
-      ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, 12);
+      ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, ph / 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = isRead ? '#a7f3d0' : '#f8e4a8';
@@ -8412,15 +8419,15 @@
           ctx.save();
           ctx.globalAlpha = 1 - p * 0.5;
           ctx.shadowColor = '#22d3ee';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 16 * fxScale;
           ctx.strokeStyle = '#22d3ee';
-          ctx.lineWidth = 4.5;
+          ctx.lineWidth = 4.5 * fxScale;
           ctx.beginPath();
-          ctx.arc(hp.x + Math.cos(sa.angle) * 26, hp.y + Math.sin(sa.angle) * 26, 18 + p * 14, sa.angle - 0.8, sa.angle + 0.8);
+          ctx.arc(hp.x + Math.cos(sa.angle) * 26 * fxScale, hp.y + Math.sin(sa.angle) * 26 * fxScale, (18 + p * 14) * fxScale, sa.angle - 0.8, sa.angle + 0.8);
           ctx.stroke();
-          ctx.translate(hp.x + Math.cos(sa.angle) * 22, hp.y + Math.sin(sa.angle) * 22);
+          ctx.translate(hp.x + Math.cos(sa.angle) * 22 * fxScale, hp.y + Math.sin(sa.angle) * 22 * fxScale);
           ctx.rotate(sa.angle + Math.PI / 2);
-          if (wImg) ctx.drawImage(wImg, -50, -58, 100, 100);
+          if (wImg) ctx.drawImage(wImg, -50 * fxScale, -58 * fxScale, 100 * fxScale, 100 * fxScale);
           ctx.restore();
         } else {
           const isBotdSwing = sa.weaponKey === 'eq_wpn_d2_botd';
@@ -8428,7 +8435,7 @@
           const isHeavyBlade = isBotdSwing || isGrandfather || !!sa.isDragonFlame;
           const swingArc = isHeavyBlade ? 2.65 : 2.28;
           const curAngle = (sa.angle - swingArc * 0.52) + p * swingArc;
-          const bladeRadius = (isGrandfather ? 82 : (isBotdSwing ? 78 : (sa.isDragonFlame ? 72 : 64))) + p * 18;
+          const bladeRadius = ((isGrandfather ? 82 : (isBotdSwing ? 78 : (sa.isDragonFlame ? 72 : 64))) + p * 18) * fxScale;
           const mainCol = isGrandfather ? '#f59e0b' : (sa.color || '#fde047');
           const secCol = isGrandfather ? '#fef08a' : (sa.secondaryColor || (sa.isDragonFlame ? '#fca5a5' : '#fff9e6'));
           ctx.save();
@@ -8436,47 +8443,47 @@
           ctx.lineCap = 'round';
           // 外層 HDR 暈光弧
           ctx.shadowColor = mainCol;
-          ctx.shadowBlur = isHeavyBlade ? 30 : 20;
+          ctx.shadowBlur = (isHeavyBlade ? 30 : 20) * fxScale;
           ctx.strokeStyle = mainCol;
-          ctx.lineWidth = (isHeavyBlade ? 24 : 18) * (1 - p * 0.35);
+          ctx.lineWidth = (isHeavyBlade ? 24 : 18) * (1 - p * 0.35) * fxScale;
           ctx.beginPath();
           ctx.arc(hp.x, hp.y, bladeRadius, sa.angle - swingArc * 0.5, curAngle + 0.16);
           ctx.stroke();
           // 中層高彩刀氣
           ctx.strokeStyle = secCol;
-          ctx.lineWidth = (isHeavyBlade ? 9 : 6) * (1 - p * 0.25);
+          ctx.lineWidth = (isHeavyBlade ? 9 : 6) * (1 - p * 0.25) * fxScale;
           ctx.beginPath();
-          ctx.arc(hp.x, hp.y, bladeRadius + 4, sa.angle - swingArc * 0.42, curAngle + 0.16);
+          ctx.arc(hp.x, hp.y, bladeRadius + 4 * fxScale, sa.angle - swingArc * 0.42, curAngle + 0.16);
           ctx.stroke();
           // 核心純白鋒刃
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 8 * fxScale;
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = isHeavyBlade ? 3.2 : 2.2;
+          ctx.lineWidth = (isHeavyBlade ? 3.2 : 2.2) * fxScale;
           ctx.beginPath();
-          ctx.arc(hp.x, hp.y, bladeRadius + 6, sa.angle - swingArc * 0.36, curAngle + 0.18);
+          ctx.arc(hp.x, hp.y, bladeRadius + 6 * fxScale, sa.angle - swingArc * 0.36, curAngle + 0.18);
           ctx.stroke();
           // 祖父之劍專屬金藍震裂電火花
           if (isGrandfather) {
             ctx.strokeStyle = '#bae6fd';
-            ctx.lineWidth = 2.4;
+            ctx.lineWidth = 2.4 * fxScale;
             for (let sp = 0; sp < 3; sp += 1) {
               const saAng = curAngle - sp * 0.28;
-              const rx0 = Math.cos(saAng) * (bladeRadius - 10);
-              const ry0 = Math.sin(saAng) * (bladeRadius - 10);
-              const rx1 = Math.cos(saAng + 0.08) * (bladeRadius + 24);
-              const ry1 = Math.sin(saAng + 0.08) * (bladeRadius + 24);
+              const rx0 = Math.cos(saAng) * (bladeRadius - 10 * fxScale);
+              const ry0 = Math.sin(saAng) * (bladeRadius - 10 * fxScale);
+              const rx1 = Math.cos(saAng + 0.08) * (bladeRadius + 24 * fxScale);
+              const ry1 = Math.sin(saAng + 0.08) * (bladeRadius + 24 * fxScale);
               ctx.beginPath(); ctx.moveTo(hp.x + rx0, hp.y + ry0); ctx.lineTo(hp.x + rx1, hp.y + ry1); ctx.stroke();
             }
           }
           ctx.restore();
 
-          // 實體武器圖檔動態掃掠（巨劍放大至 132×132）
+          // 實體武器圖檔動態掃掠（巨劍放大至 132×132，依 3D 比例縮放）
           if (wImg) {
             ctx.save();
-            ctx.translate(hp.x + Math.cos(curAngle) * 16, hp.y + Math.sin(curAngle) * 16);
+            ctx.translate(hp.x + Math.cos(curAngle) * 16 * fxScale, hp.y + Math.sin(curAngle) * 16 * fxScale);
             ctx.rotate(curAngle + Math.PI / 2);
-            if (isHeavyBlade) ctx.drawImage(wImg, -66, -116, 132, 132);
-            else ctx.drawImage(wImg, -50, -88, 100, 100);
+            if (isHeavyBlade) ctx.drawImage(wImg, -66 * fxScale, -116 * fxScale, 132 * fxScale, 132 * fxScale);
+            else ctx.drawImage(wImg, -50 * fxScale, -88 * fxScale, 100 * fxScale, 100 * fxScale);
             ctx.restore();
           }
         }
@@ -8556,7 +8563,7 @@
           spot.addColorStop(1, 'rgba(12, 10, 20, ' + dimAlpha.toFixed(3) + ')');
           ctx.save();
           ctx.fillStyle = spot;
-          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          ctx.fillRect(0, 0, W, H);
           // 8 道高速向上竄升的聚氣流光束
           const streakCol = isDarkB ? 'rgba(216, 180, 254, ' : 'rgba(255, 244, 196, ';
           for (let r = 0; r < 8; r += 1) {
@@ -8582,11 +8589,11 @@
           if (blastP < 0.24) {
             const flashA = (1 - blastP / 0.24) * 0.46;
             ctx.fillStyle = isDarkB ? ('rgba(192, 132, 252, ' + flashA.toFixed(3) + ')') : ('rgba(255, 250, 224, ' + flashA.toFixed(3) + ')');
-            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+            ctx.fillRect(0, 0, W, H);
           }
           // 巨型十字星芒
-          const flareLen = (190 + blastP * 220) * (0.45 + 0.55 * fade);
-          const flareThick = Math.max(2, 22 * Math.pow(fade, 1.3));
+          const flareLen = (190 + blastP * 220) * (0.45 + 0.55 * fade) * fxScale;
+          const flareThick = Math.max(2, 22 * Math.pow(fade, 1.3) * fxScale);
           const mainCol = isDarkB ? '#c084fc' : '#fde047';
           const coreCol = isDarkB ? '#fae8ff' : '#fffdf2';
           ctx.globalAlpha = Math.pow(fade, 1.15);
@@ -8725,6 +8732,7 @@
 
       ctx.save();
       ctx.translate(pp.x, pp.y);
+      ctx.scale(fxScale, fxScale);
 
       if (pr.kind === 'boomerang' || pr.kind === 'd2_javelin') {
         const bKey = pr.kind === 'd2_javelin' ? 'eq_wpn_d2_titan' : 'eq_wpn_hell_boomerang';
@@ -8809,7 +8817,7 @@
             const ratio = (ti + 1) / (pr.trail.length + 1);
             const sc = 0.7 + ratio * 0.25;
             ctx.save();
-            ctx.translate(tp.x - pp.x, tp.y - pp.y);
+            ctx.translate((tp.x - pp.x) / fxScale, (tp.y - pp.y) / fxScale);
             ctx.rotate(scrAngle);
             if (Math.cos(scrAngle) < 0) ctx.scale(1, -1);
             ctx.globalAlpha = 0.16 + ratio * 0.26;
@@ -8912,7 +8920,7 @@
         const gp = hd.projectWorld(gb.x + 0.5, 0.18, gb.y + 0.5);
         if (!gp) continue;
         const p = Math.min(1, (nowMs - gb.bornMs) / Math.max(1, gb.until - gb.bornMs));
-        const rx = (gb.radius || 1.8) * 78 * (0.35 + 0.65 * p);
+        const rx = (gb.radius || 1.8) * 78 * fxScale * (0.35 + 0.65 * p);
         const ry = rx * 0.68;
         ctx.save();
         ctx.globalAlpha = 1 - p;
@@ -9037,7 +9045,7 @@
       ctx.save();
       ctx.strokeStyle = 'rgba(248, 113, 113, ' + (0.65 * vRatio).toFixed(3) + ')';
       ctx.lineWidth = 10;
-      ctx.strokeRect(5, 5, CANVAS_W - 10, CANVAS_H - 10);
+      ctx.strokeRect(5, 5, W - 10, H - 10);
       ctx.restore();
     }
   }
@@ -9045,11 +9053,9 @@
   function drawScene(nowMs) {
     const canvas = document.getElementById('gameCanvas');
     if (!canvas || !window.U3_MAPS) return;
-    syncCanvasResolution(canvas);
     const ctx = canvas.getContext('2d');
-    ctx.setTransform(CANVAS_DPR, 0, 0, CANVAS_DPR, 0, 0);
 
-    // 優先使用《歧路旅人》風 Three.js HD-2D 3D 引擎！
+    // 優先使用《歧路旅人》風 Three.js HD-2D 3D 引擎（與 #hd2dCanvas 1:1 對齊解析度，消除手機偏移！）
     if (window.U3_HD2D && window.U3_HD2D.isActive && window.U3_HD2D.isActive()) {
       window.U3_HD2D.renderFrame(state, nowMs, getArt(), getLoadedImg, {
         isPhantomMonster: isPhantomMonster,
@@ -9059,9 +9065,22 @@
         UNIT4_PORTAL_POS: UNIT4_PORTAL_POS,
         FINAL_BOSS_ID: FINAL_BOSS_ID
       });
-      drawHd2dOverlay(ctx, nowMs);
+      const ovW = window.U3_HD2D.getViewWidth ? window.U3_HD2D.getViewWidth() : CANVAS_W;
+      const ovH = window.U3_HD2D.getViewHeight ? window.U3_HD2D.getViewHeight() : CANVAS_H;
+      const ovDpr = Math.min(window.devicePixelRatio || 1, ovW < 900 ? 1.5 : 2);
+      const targetW = Math.max(1, Math.round(ovW * ovDpr));
+      const targetH = Math.max(1, Math.round(ovH * ovDpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(ovDpr, 0, 0, ovDpr, 0, 0);
+      drawHd2dOverlay(ctx, nowMs, ovW, ovH);
       return;
     }
+
+    syncCanvasResolution(canvas);
+    ctx.setTransform(CANVAS_DPR, 0, 0, CANVAS_DPR, 0, 0);
 
     if (state.bakedZoneId !== state.zoneId || !state.bakedMapCanvas) bakeZoneTerrain(state.zoneId);
 
