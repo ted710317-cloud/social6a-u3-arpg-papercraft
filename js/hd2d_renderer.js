@@ -1318,16 +1318,31 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
     // 勇者隨身提燈暖光
     heroLight.position.set(state.px + 0.5, 1.35, state.py + 0.75);
 
-    // 揮砍武器瞬間 3D 點光源閃光！
-    if (isSlashing && state.slashAnim) {
+    // 揮砍武器 / 連鎖閃電 / 落雷 / 手榴彈爆炸 瞬間 3D 點光源動態閃光！
+    const activeLightning = (Array.isArray(state.chainLightningAnims) && state.chainLightningAnims.find((c) => c && nowMs < c.until)) ||
+      ((state.lightningBurstAnim && nowMs < state.lightningBurstAnim.until) ? state.lightningBurstAnim : null);
+    const activeBlast = Array.isArray(state.grenadeBlasts) && state.grenadeBlasts.find((g) => g && nowMs < g.until);
+    if (activeLightning) {
+      const lp = (activeLightning.points && activeLightning.points[1]) || activeLightning;
+      slashLight.color.setHex(0x7dd3fc);
+      slashLight.position.set((lp.x !== undefined ? lp.x : state.px) + 0.5, 1.35, (lp.y !== undefined ? lp.y : state.py) + 0.5);
+      slashLight.intensity = 6.5;
+      slashLightFadeUntil = nowMs + 140;
+    } else if (activeBlast) {
+      slashLight.color.set(activeBlast.strokeColor || '#bef264');
+      slashLight.position.set(activeBlast.x + 0.5, 1.1, activeBlast.y + 0.5);
+      slashLight.intensity = 6.0;
+      slashLightFadeUntil = nowMs + 160;
+    } else if (isSlashing && state.slashAnim) {
       slashLightFadeUntil = state.slashAnim.until + 120;
-      slashLight.color.set(state.slashAnim.color || '#fde047');
+      const isGrand = state.slashAnim.weaponKey === 'eq_wpn_d2_grandfather';
+      slashLight.color.set(isGrand ? '#facc15' : (state.slashAnim.color || '#fde047'));
       slashLight.position.set(
         state.px + 0.5 + (state.slashAnim.dx || 0) * 0.7,
         0.95,
         state.py + 0.5 + (state.slashAnim.dy || 0) * 0.7
       );
-      slashLight.intensity = 4.2;
+      slashLight.intensity = isGrand ? 6.2 : 4.2;
     } else if (nowMs < slashLightFadeUntil) {
       slashLight.intensity *= 0.82;
     } else {

@@ -8398,44 +8398,112 @@
       }
     }
 
-    // 5. 強化版 HD-2D 輝光武器揮砍劍氣 + 實體武器掃掠
+    // 5. 強化版 HD-2D 揮砍動畫（祖父之劍 / 死亡呼吸巨劍 / 黑龍炎魔劍 / 獵鷹弓 / 全部近戰武器）
     const isSlashing = state.slashAnim && nowMs < state.slashAnim.until;
     if (isSlashing) {
       const sa = state.slashAnim;
-      const p = Math.min(1, Math.max(0, (nowMs - sa.bornMs) / (sa.until - sa.bornMs)));
-      const hp = hd.projectWorld(state.px + 0.5 + (sa.dx || 0) * 0.15, 0.65, state.py + 0.5 + (sa.dy || 0) * 0.15);
+      const p = Math.min(1, Math.max(0, (nowMs - sa.bornMs) / Math.max(1, sa.until - sa.bornMs)));
+      const hp = hd.projectWorld(state.px + 0.5 + (sa.dx || 0) * 0.16, 0.65, state.py + 0.5 + (sa.dy || 0) * 0.16);
       if (hp) {
         const wSrc = art.WEAPON_SWING_SPRITES && (art.WEAPON_SWING_SPRITES[sa.weaponKey] || art.WEAPON_SWING_SPRITES.starter);
         const wImg = getLoadedImg(wSrc);
-        const curAngle = (sa.angle - 1.15) + p * 2.25;
-        ctx.save();
-        ctx.globalAlpha = 1 - p * 0.35;
-        ctx.shadowColor = sa.color || '#fde047';
-        ctx.shadowBlur = 22;
-        ctx.strokeStyle = sa.color || '#fde047';
-        ctx.lineWidth = 18 * (1 - p * 0.35);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(hp.x, hp.y, 66 + p * 18, sa.angle - 1.1, curAngle + 0.15);
-        ctx.stroke();
-        ctx.strokeStyle = '#fff9e6';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(hp.x, hp.y, 70 + p * 18, sa.angle - 0.9, curAngle + 0.15);
-        ctx.stroke();
-        ctx.restore();
-
-        if (wImg) {
+        if (sa.aimOnly) {
+          // 弓箭 / 風之力：平舉瞄準 + 青色放弦氣流弧
           ctx.save();
-          ctx.translate(hp.x + Math.cos(curAngle) * 16, hp.y + Math.sin(curAngle) * 16);
-          ctx.rotate(curAngle + Math.PI / 2);
-          ctx.drawImage(wImg, -52, -90, 104, 104);
+          ctx.globalAlpha = 1 - p * 0.5;
+          ctx.shadowColor = '#22d3ee';
+          ctx.shadowBlur = 16;
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.arc(hp.x + Math.cos(sa.angle) * 26, hp.y + Math.sin(sa.angle) * 26, 18 + p * 14, sa.angle - 0.8, sa.angle + 0.8);
+          ctx.stroke();
+          ctx.translate(hp.x + Math.cos(sa.angle) * 22, hp.y + Math.sin(sa.angle) * 22);
+          ctx.rotate(sa.angle + Math.PI / 2);
+          if (wImg) ctx.drawImage(wImg, -50, -58, 100, 100);
           ctx.restore();
+        } else {
+          const isBotdSwing = sa.weaponKey === 'eq_wpn_d2_botd';
+          const isGrandfather = sa.weaponKey === 'eq_wpn_d2_grandfather';
+          const isHeavyBlade = isBotdSwing || isGrandfather || !!sa.isDragonFlame;
+          const swingArc = isHeavyBlade ? 2.65 : 2.28;
+          const curAngle = (sa.angle - swingArc * 0.52) + p * swingArc;
+          const bladeRadius = (isGrandfather ? 82 : (isBotdSwing ? 78 : (sa.isDragonFlame ? 72 : 64))) + p * 18;
+          const mainCol = isGrandfather ? '#f59e0b' : (sa.color || '#fde047');
+          const secCol = isGrandfather ? '#fef08a' : (sa.secondaryColor || (sa.isDragonFlame ? '#fca5a5' : '#fff9e6'));
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p * 0.32);
+          ctx.lineCap = 'round';
+          // 外層 HDR 暈光弧
+          ctx.shadowColor = mainCol;
+          ctx.shadowBlur = isHeavyBlade ? 30 : 20;
+          ctx.strokeStyle = mainCol;
+          ctx.lineWidth = (isHeavyBlade ? 24 : 18) * (1 - p * 0.35);
+          ctx.beginPath();
+          ctx.arc(hp.x, hp.y, bladeRadius, sa.angle - swingArc * 0.5, curAngle + 0.16);
+          ctx.stroke();
+          // 中層高彩刀氣
+          ctx.strokeStyle = secCol;
+          ctx.lineWidth = (isHeavyBlade ? 9 : 6) * (1 - p * 0.25);
+          ctx.beginPath();
+          ctx.arc(hp.x, hp.y, bladeRadius + 4, sa.angle - swingArc * 0.42, curAngle + 0.16);
+          ctx.stroke();
+          // 核心純白鋒刃
+          ctx.shadowBlur = 8;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = isHeavyBlade ? 3.2 : 2.2;
+          ctx.beginPath();
+          ctx.arc(hp.x, hp.y, bladeRadius + 6, sa.angle - swingArc * 0.36, curAngle + 0.18);
+          ctx.stroke();
+          // 祖父之劍專屬金藍震裂電火花
+          if (isGrandfather) {
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 2.4;
+            for (let sp = 0; sp < 3; sp += 1) {
+              const saAng = curAngle - sp * 0.28;
+              const rx0 = Math.cos(saAng) * (bladeRadius - 10);
+              const ry0 = Math.sin(saAng) * (bladeRadius - 10);
+              const rx1 = Math.cos(saAng + 0.08) * (bladeRadius + 24);
+              const ry1 = Math.sin(saAng + 0.08) * (bladeRadius + 24);
+              ctx.beginPath(); ctx.moveTo(hp.x + rx0, hp.y + ry0); ctx.lineTo(hp.x + rx1, hp.y + ry1); ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          // 實體武器圖檔動態掃掠（巨劍放大至 132×132）
+          if (wImg) {
+            ctx.save();
+            ctx.translate(hp.x + Math.cos(curAngle) * 16, hp.y + Math.sin(curAngle) * 16);
+            ctx.rotate(curAngle + Math.PI / 2);
+            if (isHeavyBlade) ctx.drawImage(wImg, -66, -116, 132, 132);
+            else ctx.drawImage(wImg, -50, -88, 100, 100);
+            ctx.restore();
+          }
         }
       }
     }
 
-    // 5.5 特殊武器光波（土地神杖／守序天平杖／五院星輝／水波）與戰鬥粒子
+    // 5.5 特殊武器光波（秩序警棍／土地神杖／守序天平杖／五院星輝／潮汐水波）
+    if (isSlashing && state.slashAnim.isBatonWave) {
+      const saB = state.slashAnim;
+      const pB = Math.min(1, Math.max(0, (nowMs - saB.bornMs) / Math.max(1, saB.until - saB.bornMs)));
+      const hpB = hd.projectWorld(state.px + 0.5, 0.55, state.py + 0.5);
+      if (hpB) {
+        const wR = 32 + 78 * pB;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = (1 - pB) * 0.65;
+        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 16;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(hpB.x, hpB.y, wR, saB.angle - 0.8, saB.angle + 0.8); ctx.stroke();
+        ctx.shadowColor = '#ef4444';
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(hpB.x, hpB.y, Math.max(10, wR - 6), saB.angle - 0.72, saB.angle + 0.72); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(hpB.x, hpB.y, wR, saB.angle - 0.7, saB.angle + 0.7); ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (isSlashing && state.slashAnim.isEarthPulse) {
       const saE = state.slashAnim;
       const pE = Math.min(1, Math.max(0, (nowMs - saE.bornMs) / (saE.until - saE.bornMs)));
@@ -8632,28 +8700,317 @@
       ctx.restore();
     });
 
-    // 6. 飛行投射物 & 敵彈 & 漂浮傷害數字
+    // 6. 全部 15 種遠距武器投射物 HD-2D 專屬動畫（迴旋鏢／祖父之劍大地斬／手榴彈拋物線／黑龍波／龍捲風／火球／冰晶／箭矢／星光／水墨）
     (state.projectiles || []).forEach(function (pr) {
-      const pp = hd.projectWorld(pr.x + 0.5, 0.55, pr.y + 0.5);
+      const arcH = Number(pr.arcZ || 0);
+      const groundP = hd.projectWorld(pr.x + 0.5, 0.08, pr.y + 0.5);
+      const pp = hd.projectWorld(pr.x + 0.5, 0.55 + arcH, pr.y + 0.5);
       if (!pp) return;
+      const age = Math.max(0, nowMs - (pr.bornMs || nowMs));
+      const pAngle = typeof pr.angle === 'number' ? pr.angle : 0;
+
+      // 投影 3D 飛行方向至螢幕角度
+      const aheadP = hd.projectWorld(pr.x + 0.5 + Math.cos(pAngle) * 0.45, 0.55 + arcH, pr.y + 0.5 + Math.sin(pAngle) * 0.45);
+      const scrAngle = aheadP ? Math.atan2(aheadP.y - pp.y, aheadP.x - pp.x) : pAngle;
+
+      // 地面柔影（拋物線物件或迴旋鏢更明顯）
+      if (groundP && (pr.kind === 'grenade' || pr.kind === 'd2_hydra_cast' || pr.kind === 'boomerang' || pr.kind === 'd2_javelin' || pr.kind === 'black_dragon')) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        const shRx = pr.kind === 'black_dragon' ? 30 : 16;
+        const shRy = pr.kind === 'black_dragon' ? 12 : 6;
+        ctx.beginPath(); ctx.ellipse(groundP.x, groundP.y, shRx, shRy, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
       ctx.save();
-      ctx.shadowColor = pr.color || '#38bdf8';
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = pr.color || '#38bdf8';
-      ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff9e6';
-      ctx.beginPath(); ctx.arc(pp.x, pp.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(pp.x, pp.y);
+
+      if (pr.kind === 'boomerang' || pr.kind === 'd2_javelin') {
+        const bKey = pr.kind === 'd2_javelin' ? 'eq_wpn_d2_titan' : 'eq_wpn_hell_boomerang';
+        const bImg = getLoadedImg((art.WEAPON_SWING_SPRITES || {})[bKey]);
+        const glowCol = pr.kind === 'd2_javelin' ? '#60a5fa' : '#34d399';
+        // 動態旋轉殘影（營造飛出與折返的疾風軌跡感！）
+        const baseSpin = age * 0.025;
+        ctx.shadowColor = glowCol;
+        ctx.shadowBlur = 18;
+        for (let gIdx = 2; gIdx >= 0; gIdx -= 1) {
+          ctx.save();
+          ctx.rotate(baseSpin - gIdx * 0.6);
+          ctx.globalAlpha = gIdx === 0 ? 1 : (0.28 - gIdx * 0.08);
+          if (bImg) ctx.drawImage(bImg, -29, -29, 58, 58);
+          else {
+            ctx.strokeStyle = pr.color || glowCol;
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 1.45); ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // 外圈旋轉風環
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, 27, baseSpin, baseSpin + Math.PI * 1.1); ctx.stroke();
+      } else if (pr.kind === 'd2_quake_wave') {
+        // 祖父之劍「大地斬」超帥巨型裂地波
+        ctx.rotate(scrAngle);
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.45)';
+        ctx.beginPath(); ctx.ellipse(-4, 0, 28, 34, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(18, -10); ctx.lineTo(26, 0); ctx.lineTo(18, 10); ctx.lineTo(-10, 30); ctx.stroke();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        // 電藍碎裂電弧
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(2, -7); ctx.lineTo(-5, 3); ctx.lineTo(14, 16); ctx.stroke();
+      } else if (pr.kind === 'arrow' || pr.kind === 'd2_ice_arrow' || pr.kind === 'd2_wind_arrow' || pr.kind === 'd2_titan_fan') {
+        ctx.rotate(scrAngle);
+        const aCol = pr.kind === 'd2_ice_arrow' ? '#7dd3fc' : (pr.kind === 'd2_wind_arrow' ? '#34d399' : '#22d3ee');
+        ctx.shadowColor = aCol; ctx.shadowBlur = 14;
+        if (pr.kind === 'arrow') {
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(16, 0); ctx.stroke();
+          ctx.fillStyle = '#22d3ee';
+          ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(9, -8); ctx.lineTo(12, 0); ctx.lineTo(9, 8); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(-27, -6); ctx.moveTo(-19, 0); ctx.lineTo(-27, 6); ctx.stroke();
+        } else {
+          ctx.fillStyle = pr.color || aCol;
+          ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(-16, -7); ctx.lineTo(-10, 0); ctx.lineTo(-16, 7); ctx.closePath(); ctx.fill();
+        }
+      } else if (pr.kind === 'grenade') {
+        const gImg = getLoadedImg((art.WEAPON_SWING_SPRITES || {}).eq_wpn_hell_grenade);
+        ctx.rotate(age * 0.016);
+        ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 14;
+        if (gImg) ctx.drawImage(gImg, -22, -22, 44, 44);
+        else { ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); }
+      } else if (pr.kind === 'd2_hydra_cast') {
+        ctx.shadowColor = '#f97316'; ctx.shadowBlur = 18;
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.kind === 'black_dragon') {
+        const dImg = getLoadedImg((art.AURA_FX || {}).black_dragon_proj);
+        if (Array.isArray(pr.trail) && pr.trail.length && dImg) {
+          const step = Math.max(1, Math.floor(pr.trail.length / 3));
+          for (let ti = 0; ti < pr.trail.length; ti += step) {
+            const tr = pr.trail[ti];
+            const tp = hd.projectWorld(tr.x + 0.5, 0.58, tr.y + 0.5);
+            if (!tp) continue;
+            const ratio = (ti + 1) / (pr.trail.length + 1);
+            const sc = 0.7 + ratio * 0.25;
+            ctx.save();
+            ctx.translate(tp.x - pp.x, tp.y - pp.y);
+            ctx.rotate(scrAngle);
+            if (Math.cos(scrAngle) < 0) ctx.scale(1, -1);
+            ctx.globalAlpha = 0.16 + ratio * 0.26;
+            ctx.drawImage(dImg, -74 * sc, -36 * sc, 136 * sc, 72 * sc);
+            ctx.restore();
+          }
+        }
+        const pop = Math.min(1, 0.5 + (age / 200) * 0.5);
+        ctx.rotate(scrAngle);
+        if (Math.cos(scrAngle) < 0) ctx.scale(1, -1);
+        ctx.shadowColor = '#c026d3'; ctx.shadowBlur = 22;
+        if (dImg) ctx.drawImage(dImg, -74 * pop, -36 * pop, 136 * pop, 72 * pop);
+        else {
+          ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(0, 0, 48 * pop, 20 * pop, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(32 * pop, 0, 10 * pop, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (pr.kind === 'dragon_flame') {
+        const pulse = 1 + Math.sin(age * 0.035) * 0.18;
+        ctx.rotate(scrAngle);
+        ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 18;
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.52)'; ctx.beginPath(); ctx.ellipse(-4, 0, 32 * pulse, 20 * pulse, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(28 * pulse, 0); ctx.lineTo(-10, -14 * pulse); ctx.lineTo(-4, 0); ctx.lineTo(-10, 14 * pulse); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fca5a5'; ctx.beginPath(); ctx.arc(6, 0, 7.5 * pulse, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.kind === 'fire' || pr.kind === 'd2_hydra_fire' || pr.kind === 'd2_hydra_burst_fire') {
+        const isBig = pr.kind === 'd2_hydra_burst_fire';
+        const isHydra = pr.kind === 'd2_hydra_fire';
+        const scF = isBig ? 1.15 : (isHydra ? 0.72 : 1.0);
+        const pulse = (1 + Math.sin(age * 0.03) * 0.14) * scF;
+        ctx.rotate(scrAngle);
+        ctx.shadowColor = '#f97316'; ctx.shadowBlur = 20;
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.55)';
+        ctx.beginPath(); ctx.moveTo(-26 * pulse, 0); ctx.lineTo(-4, -13 * pulse); ctx.lineTo(-4, 13 * pulse); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(0, 0, 16 * pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(3, 0, 8 * pulse, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.kind === 'ice') {
+        ctx.rotate(age * 0.013);
+        ctx.shadowColor = '#7dd3fc'; ctx.shadowBlur = 16;
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.38)'; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3.6;
+        for (let i = 0; i < 3; i += 1) {
+          const a = (i * Math.PI) / 3;
+          ctx.beginPath(); ctx.moveTo(Math.cos(a) * -18, Math.sin(a) * -18); ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); ctx.stroke();
+        }
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.kind === 'star') {
+        ctx.rotate(age * 0.016);
+        ctx.shadowColor = '#f472b6'; ctx.shadowBlur = 18;
+        ctx.fillStyle = '#f472b6'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i += 1) {
+          const r = i % 2 === 0 ? 23 : 10;
+          const a = (i * Math.PI) / 5;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (pr.kind === 'tornado') {
+        const spin = age * 0.024;
+        const gWind = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+        gWind.addColorStop(0, 'rgba(224, 242, 254, 0.6)');
+        gWind.addColorStop(0.55, 'rgba(56, 189, 248, 0.38)');
+        gWind.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = gWind; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+        [
+          { y: 12, rx: 7, ry: 3, c: '#34d399' },
+          { y: 5, rx: 11, ry: 4, c: '#38bdf8' },
+          { y: -2, rx: 15, ry: 5, c: '#7dd3fc' },
+          { y: -9, rx: 19, ry: 5.5, c: '#bae6fd' },
+          { y: -16, rx: 23, ry: 6.5, c: '#e0f2fe' }
+        ].forEach(function (rg, idx) {
+          ctx.strokeStyle = rg.c; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.ellipse(Math.sin(spin + idx * 1.25) * (3 + idx), rg.y, rg.rx, rg.ry, 0, 0, Math.PI * 2); ctx.stroke();
+        });
+      } else if (pr.kind === 'ink') {
+        const pulse = 1 + Math.sin(age * 0.03) * 0.14;
+        ctx.rotate(scrAngle);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(19 * pulse, 0); ctx.quadraticCurveTo(2, -14 * pulse, -14, -7 * pulse);
+        ctx.quadraticCurveTo(-19, 0, -14, 7 * pulse); ctx.quadraticCurveTo(2, 14 * pulse, 19 * pulse, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        // 極光波紋劍氣等弧形劍氣
+        ctx.rotate(scrAngle);
+        ctx.shadowColor = pr.color || '#34d399'; ctx.shadowBlur = 18;
+        ctx.strokeStyle = pr.color || '#34d399'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(-8, 0, 28, -1.05, 1.05); ctx.stroke();
+        ctx.strokeStyle = '#ecfdf5'; ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.arc(-6, 0, 30, -0.88, 0.88); ctx.stroke();
+      }
       ctx.restore();
     });
+
+    // 6.2 手榴彈爆炸衝擊波
+    if (Array.isArray(state.grenadeBlasts) && state.grenadeBlasts.length) {
+      for (let bi = state.grenadeBlasts.length - 1; bi >= 0; bi -= 1) {
+        const gb = state.grenadeBlasts[bi];
+        if (nowMs >= gb.until) { state.grenadeBlasts.splice(bi, 1); continue; }
+        const gp = hd.projectWorld(gb.x + 0.5, 0.18, gb.y + 0.5);
+        if (!gp) continue;
+        const p = Math.min(1, (nowMs - gb.bornMs) / Math.max(1, gb.until - gb.bornMs));
+        const rx = (gb.radius || 1.8) * 78 * (0.35 + 0.65 * p);
+        const ry = rx * 0.68;
+        ctx.save();
+        ctx.globalAlpha = 1 - p;
+        ctx.shadowColor = gb.strokeColor || '#bef264'; ctx.shadowBlur = 20;
+        ctx.fillStyle = gb.fillColor || 'rgba(74, 222, 128, 0.34)';
+        ctx.beginPath(); ctx.ellipse(gp.x, gp.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = gb.strokeColor || '#bef264'; ctx.lineWidth = 5 * (1 - p) + 1;
+        ctx.beginPath(); ctx.ellipse(gp.x, gp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6.3 閃電連鎖杖：三層鋸齒雷電弧 + 受擊電環！
+    if (Array.isArray(state.chainLightningAnims) && state.chainLightningAnims.length) {
+      for (let ci = state.chainLightningAnims.length - 1; ci >= 0; ci -= 1) {
+        const cl = state.chainLightningAnims[ci];
+        if (nowMs >= cl.until) { state.chainLightningAnims.splice(ci, 1); continue; }
+        const p = Math.min(1, (nowMs - cl.bornMs) / Math.max(1, cl.until - cl.bornMs));
+        const ptsArr = cl.points || [];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - p * 0.85);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 20;
+        for (let i = 0; i < ptsArr.length - 1; i += 1) {
+          const p0 = hd.projectWorld(ptsArr[i].x + 0.5, 0.65, ptsArr[i].y + 0.5);
+          const p1 = hd.projectWorld(ptsArr[i + 1].x + 0.5, 0.65, ptsArr[i + 1].y + 0.5);
+          if (!p0 || !p1) continue;
+          const mx1 = p0.x + (p1.x - p0.x) * 0.33 + (Math.random() - 0.5) * 24;
+          const my1 = p0.y + (p1.y - p0.y) * 0.33 + (Math.random() - 0.5) * 22;
+          const mx2 = p0.x + (p1.x - p0.x) * 0.66 + (Math.random() - 0.5) * 24;
+          const my2 = p0.y + (p1.y - p0.y) * 0.66 + (Math.random() - 0.5) * 22;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y); ctx.lineTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10 * (1 - p * 0.35); ctx.stroke();
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.2 * (1 - p * 0.35); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+        }
+        for (let vi = 1; vi < ptsArr.length; vi += 1) {
+          const pv = hd.projectWorld(ptsArr[vi].x + 0.5, 0.55, ptsArr[vi].y + 0.5);
+          if (!pv) continue;
+          ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pv.x, pv.y, 10 + p * 20, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 6.4 落雷爆發（史恰佛之錘 / 閃電反擊）
+    if (state.lightningBurstAnim && nowMs < state.lightningBurstAnim.until) {
+      const lb = state.lightningBurstAnim;
+      const lp = Math.min(1, Math.max(0, 1 - (lb.until - nowMs) / 480));
+      const hpL = hd.projectWorld(lb.x + 0.5, 0.65, lb.y + 0.5);
+      const boltImg = getLoadedImg((art.AURA_FX || {}).lightning_bolt);
+      if (hpL) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - lp * 0.8);
+        ctx.shadowColor = '#7dd3fc'; ctx.shadowBlur = 22;
+        const drawBolt = function (tx, ty) {
+          ctx.beginPath(); ctx.moveTo(hpL.x, hpL.y);
+          for (let s = 1; s < 5; s += 1) {
+            const t = s / 5;
+            ctx.lineTo(hpL.x + (tx - hpL.x) * t + (Math.random() - 0.5) * 18, hpL.y + (ty - hpL.y) * t + (Math.random() - 0.5) * 16);
+          }
+          ctx.lineTo(tx, ty);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
+          if (boltImg) ctx.drawImage(boltImg, tx - 18, ty - 38, 36, 48);
+        };
+        if (lb.targets && lb.targets.length) {
+          lb.targets.forEach(function (tObj) {
+            const pt = hd.projectWorld(tObj.x + 0.5, 0.5, tObj.y + 0.5);
+            if (pt) drawBolt(pt.x, pt.y);
+          });
+        } else {
+          for (let bi = 0; bi < 8; bi += 1) {
+            const ba = (bi * Math.PI) / 4 + lp * 0.4;
+            const pt = hd.projectWorld(lb.x + 0.5 + Math.cos(ba) * 2.5, 0.5, lb.y + 0.5 + Math.sin(ba) * 2.5);
+            if (pt) drawBolt(pt.x, pt.y);
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // 6.5 敵彈（依種類區分色系與輝光）
     (state.enemyProjectiles || []).forEach(function (ep) {
       const pp = hd.projectWorld(ep.x + 0.5, 0.5, ep.y + 0.5);
       if (!pp) return;
+      const eColMap = {
+        spore: '#84cc16', plasma: '#38bdf8', rumor: '#c084fc', magenta_bolt: '#e879f9',
+        dragon_flame: '#f97316', wine_fireball: '#dc2626', tax_shockwave: '#f59e0b', dark_talisman: '#a855f7'
+      };
+      const ec = ep.color || eColMap[ep.kind] || '#ef4444';
       ctx.save();
-      ctx.shadowColor = ep.color || '#ef4444';
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = ep.color || '#ef4444';
+      ctx.shadowColor = ec; ctx.shadowBlur = 14;
+      ctx.fillStyle = ec;
       ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fef2f2';
+      ctx.fillStyle = '#fff9e6';
       ctx.beginPath(); ctx.arc(pp.x, pp.y, 4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     });
