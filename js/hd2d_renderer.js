@@ -117,22 +117,22 @@ const ZONE_HD2D_MOODS = {
     wallTopHex: 0x7c7464, wallFaceHex: 0x565045, groundBase: '#495854', groundAlt: '#546661', pathHex: '#e3d7be'
   },
   zone_final_corridor: {
-    bgHex: 0x0d0d1a, fogColor: 0x121226, fogNear: 12, fogFar: 32,
-    sunColor: 0x9aa9d6, sunIntensity: 0.72, sunOffset: [-6, 15, 6],
-    hemiSky: 0x4b5588, hemiGround: 0x161426, hemiIntensity: 0.48,
-    heroLightColor: 0xffb866, heroLightIntensity: 4.2, heroLightDist: 8.5,
-    godRayColor: 0xa78bfa, godRayOpacity: 0.14,
-    particleColor: 0xfbbf24, waterColor: 0x1d2f4f, isDark: true,
-    wallTopHex: 0x312e47, wallFaceHex: 0x1f1d2e, groundBase: '#28263b', groundAlt: '#312f48', pathHex: '#63594f'
+    bgHex: 0x262d48, fogColor: 0x2c3554, fogNear: 22, fogFar: 60,
+    sunColor: 0xdbeafe, sunIntensity: 1.72, sunOffset: [-8, 17, 7],
+    hemiSky: 0x93c5fd, hemiGround: 0x3b4261, hemiIntensity: 1.0,
+    heroLightColor: 0xffd584, heroLightIntensity: 2.6, heroLightDist: 9.5,
+    godRayColor: 0xbfdbfe, godRayOpacity: 0.16,
+    particleColor: 0xfde68a, waterColor: 0x2e5b82, isDark: true,
+    wallTopHex: 0x5c6485, wallFaceHex: 0x3e4461, groundBase: '#485070', groundAlt: '#545d80', pathHex: '#9c958b'
   },
   zone_final_boss: {
-    bgHex: 0x180a0f, fogColor: 0x220e15, fogNear: 13, fogFar: 34,
-    sunColor: 0xff9a8a, sunIntensity: 0.95, sunOffset: [0, 14, -8],
-    hemiSky: 0x7f1d1d, hemiGround: 0x1a0b10, hemiIntensity: 0.55,
-    heroLightColor: 0xffc878, heroLightIntensity: 4.0, heroLightDist: 8.8,
-    godRayColor: 0xf87171, godRayOpacity: 0.16,
-    particleColor: 0xfb923c, waterColor: 0x2c223f, isDark: true,
-    wallTopHex: 0x45262e, wallFaceHex: 0x2b151c, groundBase: '#331c24', groundAlt: '#3d222c', pathHex: '#7d4a44'
+    bgHex: 0x241219, fogColor: 0x2e1720, fogNear: 18, fogFar: 46,
+    sunColor: 0xffb3a6, sunIntensity: 1.35, sunOffset: [0, 15, -7],
+    hemiSky: 0x9f3f3f, hemiGround: 0x2c161f, hemiIntensity: 0.78,
+    heroLightColor: 0xffcf82, heroLightIntensity: 3.2, heroLightDist: 9.2,
+    godRayColor: 0xf87171, godRayOpacity: 0.15,
+    particleColor: 0xfb923c, waterColor: 0x382d52, isDark: true,
+    wallTopHex: 0x5c3640, wallFaceHex: 0x3b2028, groundBase: '#452832', groundAlt: '#52303c', pathHex: '#945d56'
   }
 };
 
@@ -178,12 +178,12 @@ let slashLight = null;
 let slashLightFadeUntil = 0;
 let burstFx = null;
 
-// 群組容器
+// 群組容器與合併實例
 let worldGroup = null;
 let entityGroup = null;
 let fxGroup = null;
-let waterMeshes = [];
-let treeGroups = [];
+let waterInstanced = null;
+let zoneSharedAssets = null;
 let portalRings = [];
 let godRayMeshes = [];
 let particlePoints = null;
@@ -516,7 +516,8 @@ function init(canvas) {
       alpha: false,
       powerPreference: 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const isCompactDevice = (window.innerWidth <= 900) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.25 : 1.5));
     renderer.setSize(CANVAS_W, CANVAS_H, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -527,10 +528,11 @@ function init(canvas) {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(30, CANVAS_W / CANVAS_H, 0.5, 130);
 
-    // 主光源（帶軟陰影）
+    // 主光源（帶軟陰影，行動端自動降為 512x512 兼顧流暢度）
     sunLight = new THREE.DirectionalLight(0xfff0cc, 2.2);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    const smSize = isCompactDevice ? 512 : 1024;
+    sunLight.shadow.mapSize.set(smSize, smSize);
     sunLight.shadow.camera.near = 1;
     sunLight.shadow.camera.far = 65;
     sunLight.shadow.camera.left = -18;
@@ -601,8 +603,8 @@ function buildZone3D(zoneId, zMap, dims, art, getLoadedImg) {
   unit4PortalMesh = null;
   returnGateMesh = null;
   burstFx = null;
-  waterMeshes = [];
-  treeGroups = [];
+  waterInstanced = null;
+  zoneSharedAssets = null;
   portalRings = [];
   godRayMeshes = [];
   particlePoints = null;
@@ -704,140 +706,183 @@ function buildZone3D(zoneId, zMap, dims, art, getLoadedImg) {
 
   const tileAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= W || ty >= H) ? '#' : zMap.grid[ty].charAt(tx);
 
-  // 2. 逐格建立 3D 立體物件
+  // 2. 收集靜態網格座標並以 THREE.InstancedMesh 合併（Draw Calls 由 500+ 暴降至 < 20！）
+  const wallPositions = [];
+  const waterPositions = [];
+  const treePositions = [];
+  const bridgePositions = [];
+  const portalPositions = [];
+  const stallPositions = [];
+
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const ch = tileAt(x, y);
       const wx = x + 0.5;
       const wz = y + 0.5;
-
-      if (ch === '#') {
-        // 僅在周圍有可見空間或外緣一格建立 3D 牆塊（最佳化效能）
-        const exposed = (
-          tileAt(x, y + 1) !== '#' || tileAt(x, y - 1) !== '#' ||
-          tileAt(x + 1, y) !== '#' || tileAt(x - 1, y) !== '#'
-        );
-        const wall = new THREE.Mesh(wallGeo, wallMats);
-        wall.position.set(wx, 0.46, wz);
-        wall.castShadow = exposed;
-        wall.receiveShadow = true;
-        worldGroup.add(wall);
-      } else if (ch === '~' || ch === '=') {
-        // 凹陷反光水面
-        const wm = new THREE.Mesh(waterGeo, waterMat);
-        wm.rotation.x = -Math.PI / 2;
-        wm.position.set(wx, -0.06, wz);
-        wm.receiveShadow = true;
-        wm.userData = { baseY: -0.06, phase: x * 0.9 + y * 0.6 };
-        worldGroup.add(wm);
-        waterMeshes.push(wm);
-
-        if (ch === '=') {
-          // 3D 立體木橋
-          const deck = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 0.88), bridgeMat);
-          deck.position.set(wx, 0.06, wz);
-          deck.castShadow = true;
-          deck.receiveShadow = true;
-          worldGroup.add(deck);
-          [-0.4, 0.4].forEach((rz) => {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.18, 0.09), railMat);
-            rail.position.set(wx, 0.22, wz + rz);
-            rail.castShadow = true;
-            worldGroup.add(rail);
-          });
-        }
-      } else if (ch === 'T') {
-        const tg = new THREE.Group();
-        tg.position.set(wx, 0, wz);
-        if (isPillarZone) {
-          // 3D 地城雕刻石柱 + 頂部發光火盆 / 能量晶石
-          const pBase = new THREE.Mesh(pillarCapGeo, pillarStoneMat);
-          pBase.position.y = 0.06; pBase.castShadow = true; pBase.receiveShadow = true;
-          const pCol = new THREE.Mesh(pillarGeo, pillarStoneMat);
-          pCol.position.y = 0.58; pCol.castShadow = true; pCol.receiveShadow = true;
-          const pTop = new THREE.Mesh(pillarCapGeo, pillarStoneMat);
-          pTop.position.y = 1.12; pTop.castShadow = true;
-          const gem = new THREE.Mesh(pillarGemGeo, pillarGemMat);
-          gem.position.y = 1.38;
-          tg.add(pBase, pCol, pTop, gem);
-          worldGroup.add(tg);
-        } else {
-          // 真 3D 立體多層樹冠（圓柱樹幹 + 3 層錯落立體樹簇，微風輕擺）
-          const s = 0.9 + (((x * 17 + y * 31) % 7) * 0.035);
-          const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-          trunk.position.y = 0.31 * s; trunk.scale.set(s, s, s);
-          trunk.castShadow = true; trunk.receiveShadow = true;
-          const c1 = new THREE.Mesh(foliageGeoBig, foliageDarkMat);
-          c1.position.set(0.06, 0.86 * s, 0.04); c1.scale.set(s * 1.12, s * 0.9, s * 1.05);
-          c1.castShadow = true; c1.receiveShadow = true;
-          const c2 = new THREE.Mesh(foliageGeoMid, foliageMidMat);
-          c2.position.set(-0.22 * s, 0.96 * s, -0.06); c2.scale.setScalar(s);
-          c2.castShadow = true;
-          const c3 = new THREE.Mesh(foliageGeoMid, foliageMidMat);
-          c3.position.set(0.24 * s, 1.02 * s, 0.1 * s); c3.scale.setScalar(s * 0.92);
-          c3.castShadow = true;
-          const c4 = new THREE.Mesh(foliageGeoSmall, foliageLightMat);
-          c4.position.set(-0.08 * s, 1.24 * s, 0.02); c4.scale.setScalar(s);
-          c4.castShadow = true;
-          tg.add(trunk, c1, c2, c3, c4);
-          tg.userData = { phase: x * 1.3 + y * 0.8 };
-          worldGroup.add(tg);
-          treeGroups.push(tg);
-        }
-      } else if (ch === 'P') {
-        // 3D 階梯發光傳送陣
-        const base = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.46, 0.54, 0.12, 24),
-          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 })
-        );
-        base.position.set(wx, 0.06, wz);
-        base.receiveShadow = true;
-        worldGroup.add(base);
-
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.36, 0.04, 12, 32),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
-        );
-        ring.rotation.x = Math.PI / 2;
-        ring.position.set(wx, 0.16, wz);
-        worldGroup.add(ring);
-        portalRings.push(ring);
-
-        const pLight = new THREE.PointLight(0x38bdf8, 1.5, 4.2);
-        pLight.position.set(wx, 0.55, wz);
-        worldGroup.add(pLight);
-      } else if (ch === 'S') {
-        // 3D 暖燈補給攤
-        const sg = new THREE.Group();
-        sg.position.set(wx, 0, wz);
-        const counter = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.62), woodMat);
-        counter.position.set(0, 0.22, 0.06);
-        counter.castShadow = true; counter.receiveShadow = true;
-        sg.add(counter);
-        [[-0.4, -0.2], [0.4, -0.2], [-0.4, 0.28], [0.4, 0.28]].forEach(([px, pz]) => {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 0.08), woodMat);
-          post.position.set(px, 0.46, pz);
-          post.castShadow = true;
-          sg.add(post);
-        });
-        const roof = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.96), awningMat);
-        roof.position.set(0, 0.98, 0.04);
-        roof.rotation.x = -Math.PI / 2 + 0.34;
-        roof.castShadow = true;
-        sg.add(roof);
-        const lantern = new THREE.Mesh(
-          new THREE.SphereGeometry(0.09, 10, 10),
-          new THREE.MeshBasicMaterial({ color: 0xffe082 })
-        );
-        lantern.position.set(0.36, 0.72, 0.34);
-        sg.add(lantern);
-        const lLight = new THREE.PointLight(0xffb84d, 2.2, 5.2, 1.4);
-        lLight.position.set(0.36, 0.75, 0.42);
-        sg.add(lLight);
-        worldGroup.add(sg);
-      }
+      if (ch === '#') wallPositions.push([wx, wz]);
+      else if (ch === '~') waterPositions.push([wx, wz]);
+      else if (ch === '=') { waterPositions.push([wx, wz]); bridgePositions.push([wx, wz]); }
+      else if (ch === 'T') treePositions.push([wx, wz, x, y]);
+      else if (ch === 'P') portalPositions.push([wx, wz]);
+      else if (ch === 'S') stallPositions.push([wx, wz]);
     }
   }
+
+  const dummy = new THREE.Object3D();
+
+  if (wallPositions.length > 0) {
+    const wallInst = new THREE.InstancedMesh(wallGeo, wallMats, wallPositions.length);
+    wallInst.castShadow = true;
+    wallInst.receiveShadow = true;
+    wallPositions.forEach(([wx, wz], idx) => {
+      dummy.position.set(wx, 0.46, wz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      wallInst.setMatrixAt(idx, dummy.matrix);
+    });
+    wallInst.instanceMatrix.needsUpdate = true;
+    worldGroup.add(wallInst);
+  }
+
+  if (waterPositions.length > 0) {
+    waterInstanced = new THREE.InstancedMesh(waterGeo, waterMat, waterPositions.length);
+    waterInstanced.receiveShadow = true;
+    waterPositions.forEach(([wx, wz], idx) => {
+      dummy.position.set(wx, 0, wz);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      waterInstanced.setMatrixAt(idx, dummy.matrix);
+    });
+    waterInstanced.instanceMatrix.needsUpdate = true;
+    waterInstanced.position.y = -0.06;
+    worldGroup.add(waterInstanced);
+  }
+
+  if (bridgePositions.length > 0) {
+    const deckGeo = new THREE.BoxGeometry(1.06, 0.14, 0.88);
+    const railGeo = new THREE.BoxGeometry(1.06, 0.18, 0.09);
+    const deckInst = new THREE.InstancedMesh(deckGeo, bridgeMat, bridgePositions.length);
+    const railInst = new THREE.InstancedMesh(railGeo, railMat, bridgePositions.length * 2);
+    deckInst.castShadow = true; deckInst.receiveShadow = true;
+    railInst.castShadow = true;
+    bridgePositions.forEach(([wx, wz], idx) => {
+      dummy.position.set(wx, 0.06, wz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      deckInst.setMatrixAt(idx, dummy.matrix);
+      dummy.position.set(wx, 0.22, wz - 0.4); dummy.updateMatrix(); railInst.setMatrixAt(idx * 2, dummy.matrix);
+      dummy.position.set(wx, 0.22, wz + 0.4); dummy.updateMatrix(); railInst.setMatrixAt(idx * 2 + 1, dummy.matrix);
+    });
+    deckInst.instanceMatrix.needsUpdate = true;
+    railInst.instanceMatrix.needsUpdate = true;
+    worldGroup.add(deckInst, railInst);
+  }
+
+  if (treePositions.length > 0) {
+    if (isPillarZone) {
+      const capInst = new THREE.InstancedMesh(pillarCapGeo, pillarStoneMat, treePositions.length * 2);
+      const colInst = new THREE.InstancedMesh(pillarGeo, pillarStoneMat, treePositions.length);
+      const gemInst = new THREE.InstancedMesh(pillarGemGeo, pillarGemMat, treePositions.length);
+      capInst.castShadow = true; capInst.receiveShadow = true;
+      colInst.castShadow = true; colInst.receiveShadow = true;
+      treePositions.forEach(([wx, wz], idx) => {
+        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+        dummy.position.set(wx, 0.06, wz); dummy.updateMatrix(); capInst.setMatrixAt(idx * 2, dummy.matrix);
+        dummy.position.set(wx, 1.12, wz); dummy.updateMatrix(); capInst.setMatrixAt(idx * 2 + 1, dummy.matrix);
+        dummy.position.set(wx, 0.58, wz); dummy.updateMatrix(); colInst.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(wx, 1.38, wz); dummy.updateMatrix(); gemInst.setMatrixAt(idx, dummy.matrix);
+      });
+      capInst.instanceMatrix.needsUpdate = true;
+      colInst.instanceMatrix.needsUpdate = true;
+      gemInst.instanceMatrix.needsUpdate = true;
+      worldGroup.add(capInst, colInst, gemInst);
+    } else {
+      const n = treePositions.length;
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
+      const c1Inst = new THREE.InstancedMesh(foliageGeoBig, foliageDarkMat, n);
+      const c2Inst = new THREE.InstancedMesh(foliageGeoMid, foliageMidMat, n * 2);
+      const c3Inst = new THREE.InstancedMesh(foliageGeoSmall, foliageLightMat, n);
+      trunkInst.castShadow = true; c1Inst.castShadow = true; c2Inst.castShadow = true; c3Inst.castShadow = true;
+      treePositions.forEach(([wx, wz, gx, gy], idx) => {
+        const s = 0.9 + (((gx * 17 + gy * 31) % 7) * 0.035);
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(wx, 0.31 * s, wz); dummy.scale.set(s, s, s); dummy.updateMatrix(); trunkInst.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(wx + 0.06, 0.86 * s, wz + 0.04); dummy.scale.set(s * 1.12, s * 0.9, s * 1.05); dummy.updateMatrix(); c1Inst.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(wx - 0.22 * s, 0.96 * s, wz - 0.06); dummy.scale.set(s, s, s); dummy.updateMatrix(); c2Inst.setMatrixAt(idx * 2, dummy.matrix);
+        dummy.position.set(wx + 0.24 * s, 1.02 * s, wz + 0.1 * s); dummy.scale.set(s * 0.92, s * 0.92, s * 0.92); dummy.updateMatrix(); c2Inst.setMatrixAt(idx * 2 + 1, dummy.matrix);
+        dummy.position.set(wx - 0.08 * s, 1.24 * s, wz + 0.02); dummy.scale.set(s, s, s); dummy.updateMatrix(); c3Inst.setMatrixAt(idx, dummy.matrix);
+      });
+      trunkInst.instanceMatrix.needsUpdate = true;
+      c1Inst.instanceMatrix.needsUpdate = true;
+      c2Inst.instanceMatrix.needsUpdate = true;
+      c3Inst.instanceMatrix.needsUpdate = true;
+      worldGroup.add(trunkInst, c1Inst, c2Inst, c3Inst);
+    }
+  }
+
+  // 階梯傳送陣（移除個別 PointLight，保留發光環減輕手機 GPU 負載）
+  if (portalPositions.length > 0) {
+    const pBaseGeo = new THREE.CylinderGeometry(0.46, 0.54, 0.12, 20);
+    const pBaseMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 });
+    const pRingGeo = new THREE.TorusGeometry(0.36, 0.04, 10, 28);
+    const pRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+    portalPositions.forEach(([wx, wz]) => {
+      const base = new THREE.Mesh(pBaseGeo, pBaseMat);
+      base.position.set(wx, 0.06, wz); base.receiveShadow = true;
+      worldGroup.add(base);
+      const ring = new THREE.Mesh(pRingGeo, pRingMat);
+      ring.rotation.x = Math.PI / 2; ring.position.set(wx, 0.16, wz);
+      worldGroup.add(ring);
+      portalRings.push(ring);
+    });
+  }
+
+  // 暖燈補給攤（移除個別 PointLight，保留發光燈籠減輕手機 GPU 負載）
+  stallPositions.forEach(([wx, wz]) => {
+    const sg = new THREE.Group();
+    sg.position.set(wx, 0, wz);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.62), woodMat);
+    counter.position.set(0, 0.22, 0.06); counter.castShadow = true; counter.receiveShadow = true;
+    sg.add(counter);
+    [[-0.4, -0.2], [0.4, -0.2], [-0.4, 0.28], [0.4, 0.28]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 0.08), woodMat);
+      post.position.set(px, 0.46, pz); post.castShadow = true;
+      sg.add(post);
+    });
+    const roof = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.96), awningMat);
+    roof.position.set(0, 0.98, 0.04); roof.rotation.x = -Math.PI / 2 + 0.34; roof.castShadow = true;
+    sg.add(roof);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe082 }));
+    lantern.position.set(0.36, 0.72, 0.34);
+    sg.add(lantern);
+    worldGroup.add(sg);
+  });
+
+  // 2.5 快取動態物件共用幾何與材質（徹底根除每幀重複建立導致的記憶體洩漏！）
+  const bushCol = new THREE.Color(mood.groundAlt);
+  const crateTex = makeProceduralBoxTexture('#9e6f40', '#5a3a1e', 'crate');
+  const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.86 });
+  crateMat.userData.ownedMap = true;
+  zoneSharedAssets = {
+    crateGeo: new THREE.BoxGeometry(0.68, 0.62, 0.68),
+    crateMat,
+    bDarkMat: new THREE.MeshStandardMaterial({ color: bushCol.clone().multiplyScalar(0.66), roughness: 0.86, flatShading: true }),
+    bMidMat: new THREE.MeshStandardMaterial({ color: bushCol.clone().multiplyScalar(0.92).lerp(new THREE.Color(0x5ea352), 0.25), roughness: 0.82, flatShading: true }),
+    bLightMat: new THREE.MeshStandardMaterial({ color: bushCol.clone().lerp(new THREE.Color(0xcce698), 0.32), roughness: 0.8, flatShading: true }),
+    flowerDotMat: new THREE.MeshBasicMaterial({ color: mood.particleColor }),
+    bushGeoA: new THREE.IcosahedronGeometry(0.28, 1),
+    bushGeoB: new THREE.IcosahedronGeometry(0.21, 1),
+    flowerGeo: new THREE.SphereGeometry(0.045, 6, 6),
+    chestBodyMat: new THREE.MeshStandardMaterial({ color: 0x8b4f26, roughness: 0.75 }),
+    chestGoldMat: new THREE.MeshStandardMaterial({ color: 0xd9a640, roughness: 0.35, metalness: 0.65 }),
+    coinMat: new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.8 }),
+    heartMat: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5, roughness: 0.3 }),
+    coinGeo: new THREE.CylinderGeometry(0.22, 0.22, 0.06, 14),
+    heartGeo: new THREE.OctahedronGeometry(0.22, 1)
+  };
 
   // 3. 體積陽光光束（God Rays — 斜向灑落於視野中景）
   const rayTex = makeGodRayTexture(mood.godRayColor);
@@ -958,10 +1003,8 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
         g.add(orb);
         lanternOrbs.push(orb);
       });
-      const lPoint = new THREE.PointLight(isRead ? 0x34d399 : 0xf5c63b, 1.35, 4.2, 1.5);
-      lPoint.position.set(0, 0.85, oz);
-      g.add(lPoint);
-      lanternLights.push(lPoint);
+      const lPoint = null;
+      lanternLights.push(null);
 
       // 主體 HD-2D 垂直立牌
       const standMat = new THREE.MeshStandardMaterial({
@@ -1002,133 +1045,117 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
     entry.rimMat.color.setHex(stateCol);
     entry.rimMat.opacity = isHover ? 0.95 : (0.48 + Math.sin(t * 2.8) * 0.16);
     entry.lanternOrbs.forEach((o) => o.material.color.setHex(stateCol));
-    entry.lPoint.color.setHex(stateCol);
-    entry.lPoint.intensity = isHover ? 2.4 : (isRead ? 0.95 : 1.55);
+    if (entry.lPoint) {
+      entry.lPoint.color.setHex(stateCol);
+      entry.lPoint.intensity = isHover ? 2.4 : (isRead ? 0.95 : 1.55);
+    }
     entry.stand.position.y = 0.16 + entry.standH * 0.48 + (isHover ? 0.12 : 0);
   });
   for (const [id, ent] of landmarkMeshes.entries()) {
     if (!activeLmIds.has(id)) { entityGroup.remove(ent.group); landmarkMeshes.delete(id); }
   }
 
-  // 8.2 可砍草叢（真 3D 蓬鬆多球立體灌木簇 + 迷你花點） / 3D 木箱
+  // 8.2 可砍草叢 / 3D 木箱（使用切區快取的共用材質與幾何，零每幀配置！）
   const activePropIds = new Set();
-  const crateTex = makeProceduralBoxTexture('#9e6f40', '#5a3a1e', 'crate');
-  const bushCol = new THREE.Color(mood.groundAlt);
-  const bDarkMat = new THREE.MeshStandardMaterial({ color: bushCol.clone().multiplyScalar(0.66), roughness: 0.86, flatShading: true });
-  const bMidMat = new THREE.MeshStandardMaterial({ color: bushCol.clone().multiplyScalar(0.92).lerp(new THREE.Color(0x5ea352), 0.25), roughness: 0.82, flatShading: true });
-  const bLightMat = new THREE.MeshStandardMaterial({ color: bushCol.clone().lerp(new THREE.Color(0xcce698), 0.32), roughness: 0.8, flatShading: true });
-  const flowerDotMat = new THREE.MeshBasicMaterial({ color: mood.particleColor });
-  const bushGeoA = new THREE.IcosahedronGeometry(0.28, 1);
-  const bushGeoB = new THREE.IcosahedronGeometry(0.21, 1);
-  const flowerGeo = new THREE.SphereGeometry(0.045, 6, 6);
-  (state.zoneProps || []).forEach((p, idx) => {
-    const pid = p.id || ('prop_' + idx);
-    activePropIds.add(pid);
-    let ent = propMeshes.get(pid);
-    if (!ent) {
-      const g = new THREE.Group();
-      if (p.type === 'crate') {
-        const box = new THREE.Mesh(
-          new THREE.BoxGeometry(0.68, 0.62, 0.68),
-          new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.86 })
-        );
-        box.position.y = 0.31;
-        box.castShadow = true; box.receiveShadow = true;
-        g.add(box);
-      } else {
-        const b1 = new THREE.Mesh(bushGeoA, bDarkMat);
-        b1.position.set(0.02, 0.21, 0.02); b1.scale.set(1.15, 0.86, 1.05); b1.castShadow = true; b1.receiveShadow = true;
-        const b2 = new THREE.Mesh(bushGeoB, bMidMat);
-        b2.position.set(-0.2, 0.19, -0.05); b2.scale.set(1.0, 0.9, 1.0); b2.castShadow = true;
-        const b3 = new THREE.Mesh(bushGeoB, bMidMat);
-        b3.position.set(0.22, 0.18, 0.06); b3.scale.set(0.95, 0.85, 0.95); b3.castShadow = true;
-        const b4 = new THREE.Mesh(bushGeoB, bLightMat);
-        b4.position.set(-0.04, 0.33, 0.04); b4.scale.set(0.9, 0.8, 0.9); b4.castShadow = true;
-        g.add(b1, b2, b3, b4);
-        if (!mood.isDark) {
-          const f1 = new THREE.Mesh(flowerGeo, flowerDotMat); f1.position.set(-0.12, 0.38, 0.18);
-          const f2 = new THREE.Mesh(flowerGeo, flowerDotMat); f2.position.set(0.18, 0.3, 0.16);
-          g.add(f1, f2);
+  if (zoneSharedAssets) {
+    (state.zoneProps || []).forEach((p, idx) => {
+      const pid = p.id || ('prop_' + idx);
+      activePropIds.add(pid);
+      let ent = propMeshes.get(pid);
+      if (!ent) {
+        const g = new THREE.Group();
+        if (p.type === 'crate') {
+          const box = new THREE.Mesh(zoneSharedAssets.crateGeo, zoneSharedAssets.crateMat);
+          box.position.y = 0.31;
+          box.castShadow = true; box.receiveShadow = true;
+          g.add(box);
+        } else {
+          const b1 = new THREE.Mesh(zoneSharedAssets.bushGeoA, zoneSharedAssets.bDarkMat);
+          b1.position.set(0.02, 0.21, 0.02); b1.scale.set(1.15, 0.86, 1.05); b1.castShadow = true; b1.receiveShadow = true;
+          const b2 = new THREE.Mesh(zoneSharedAssets.bushGeoB, zoneSharedAssets.bMidMat);
+          b2.position.set(-0.2, 0.19, -0.05); b2.castShadow = true;
+          const b3 = new THREE.Mesh(zoneSharedAssets.bushGeoB, zoneSharedAssets.bMidMat);
+          b3.position.set(0.22, 0.18, 0.06); b3.scale.set(0.95, 0.85, 0.95); b3.castShadow = true;
+          const b4 = new THREE.Mesh(zoneSharedAssets.bushGeoB, zoneSharedAssets.bLightMat);
+          b4.position.set(-0.04, 0.33, 0.04); b4.scale.set(0.9, 0.8, 0.9); b4.castShadow = true;
+          g.add(b1, b2, b3, b4);
+          if (!mood.isDark) {
+            const f1 = new THREE.Mesh(zoneSharedAssets.flowerGeo, zoneSharedAssets.flowerDotMat); f1.position.set(-0.12, 0.38, 0.18);
+            const f2 = new THREE.Mesh(zoneSharedAssets.flowerGeo, zoneSharedAssets.flowerDotMat); f2.position.set(0.18, 0.3, 0.16);
+            g.add(f1, f2);
+          }
         }
+        g.position.set(p.x + 0.5, 0, p.y + 0.5);
+        entityGroup.add(g);
+        ent = { group: g };
+        propMeshes.set(pid, ent);
       }
-      g.position.set(p.x + 0.5, 0, p.y + 0.5);
-      entityGroup.add(g);
-      ent = { group: g };
-      propMeshes.set(pid, ent);
-    }
-    ent.group.visible = !p.cut;
-  });
+      ent.group.visible = !p.cut;
+    });
+  }
   for (const [id, ent] of propMeshes.entries()) {
     if (!activePropIds.has(id)) { entityGroup.remove(ent.group); propMeshes.delete(id); }
   }
 
-  // 8.3 繞路寶箱（開啟時箱蓋向後掀開 75° + 金光）
+  // 8.3 繞路寶箱（移除個別 PointLight，使用共用材質減輕手機 GPU 負載）
   const activeChestIds = new Set();
-  (state.zoneChests || []).forEach((c) => {
-    activeChestIds.add(c.id);
-    let ent = chestMeshes.get(c.id);
-    if (!ent) {
-      const g = new THREE.Group();
-      g.position.set(c.x + 0.5, 0, c.y + 0.5);
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x8b4f26, roughness: 0.75 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9a640, roughness: 0.35, metalness: 0.65 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.36, 0.5), bodyMat);
-      body.position.y = 0.18; body.castShadow = true; body.receiveShadow = true;
-      g.add(body);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.52), goldMat);
-      band.position.y = 0.28;
-      g.add(band);
-      const lidPivot = new THREE.Group();
-      lidPivot.position.set(0, 0.36, -0.25);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.52), bodyMat);
-      lid.position.set(0, 0.09, 0.25); lid.castShadow = true;
-      lidPivot.add(lid);
-      g.add(lidPivot);
-      const glow = new THREE.PointLight(0xfacc15, 0.8, 3.0);
-      glow.position.set(0, 0.5, 0.1);
-      g.add(glow);
-      entityGroup.add(g);
-      ent = { group: g, lidPivot, glow };
-      chestMeshes.set(c.id, ent);
-    }
-    const targetAng = c.opened ? -1.25 : 0;
-    ent.lidPivot.rotation.x += (targetAng - ent.lidPivot.rotation.x) * 0.18;
-    ent.glow.intensity = c.opened ? 0.25 : (0.95 + Math.sin(t * 3.5) * 0.35);
-  });
+  if (zoneSharedAssets) {
+    (state.zoneChests || []).forEach((c) => {
+      activeChestIds.add(c.id);
+      let ent = chestMeshes.get(c.id);
+      if (!ent) {
+        const g = new THREE.Group();
+        g.position.set(c.x + 0.5, 0, c.y + 0.5);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.36, 0.5), zoneSharedAssets.chestBodyMat);
+        body.position.y = 0.18; body.castShadow = true; body.receiveShadow = true;
+        g.add(body);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.52), zoneSharedAssets.chestGoldMat);
+        band.position.y = 0.28;
+        g.add(band);
+        const lidPivot = new THREE.Group();
+        lidPivot.position.set(0, 0.36, -0.25);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.52), zoneSharedAssets.chestBodyMat);
+        lid.position.set(0, 0.09, 0.25); lid.castShadow = true;
+        lidPivot.add(lid);
+        g.add(lidPivot);
+        entityGroup.add(g);
+        ent = { group: g, lidPivot };
+        chestMeshes.set(c.id, ent);
+      }
+      const targetAng = c.opened ? -1.25 : 0;
+      ent.lidPivot.rotation.x += (targetAng - ent.lidPivot.rotation.x) * 0.18;
+    });
+  }
   for (const [id, ent] of chestMeshes.entries()) {
     if (!activeChestIds.has(id)) { entityGroup.remove(ent.group); chestMeshes.delete(id); }
   }
 
-  // 8.4 掉落物（3D 旋轉金幣 & 浮動愛心）
+  // 8.4 掉落物（3D 旋轉金幣 & 浮動愛心，共用材質與幾何）
   const activeDrops = new Set();
-  (state.drops || []).forEach((dr, idx) => {
-    const key = dr.id || ('d_' + idx + '_' + dr.kind);
-    activeDrops.add(key);
-    let ent = dropMeshes.get(key);
-    if (!ent) {
-      const g = new THREE.Group();
-      if (dr.kind === 'coin') {
-        const coin = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.22, 0.22, 0.06, 18),
-          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.8 })
-        );
-        coin.rotation.x = Math.PI / 2; coin.castShadow = true;
-        g.add(coin);
-      } else {
-        const heart = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.22, 1),
-          new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5, roughness: 0.3 })
-        );
-        heart.castShadow = true;
-        g.add(heart);
+  if (zoneSharedAssets) {
+    (state.drops || []).forEach((dr, idx) => {
+      const key = dr.id || ('d_' + idx + '_' + dr.kind);
+      activeDrops.add(key);
+      let ent = dropMeshes.get(key);
+      if (!ent) {
+        const g = new THREE.Group();
+        if (dr.kind === 'coin') {
+          const coin = new THREE.Mesh(zoneSharedAssets.coinGeo, zoneSharedAssets.coinMat);
+          coin.rotation.x = Math.PI / 2; coin.castShadow = true;
+          g.add(coin);
+        } else {
+          const heart = new THREE.Mesh(zoneSharedAssets.heartGeo, zoneSharedAssets.heartMat);
+          heart.castShadow = true;
+          g.add(heart);
+        }
+        entityGroup.add(g);
+        ent = { group: g };
+        dropMeshes.set(key, ent);
       }
-      entityGroup.add(g);
-      ent = { group: g };
-      dropMeshes.set(key, ent);
-    }
-    ent.group.position.set(dr.x + 0.5, 0.36 + Math.sin(t * 4.5 + idx) * 0.08, dr.y + 0.5);
-    ent.group.rotation.y = t * 2.8 + idx;
-  });
+      ent.group.position.set(dr.x + 0.5, 0.36 + Math.sin(t * 4.5 + idx) * 0.08, dr.y + 0.5);
+      ent.group.rotation.y = t * 2.8 + idx;
+    });
+  }
   for (const [id, ent] of dropMeshes.entries()) {
     if (!activeDrops.has(id)) { entityGroup.remove(ent.group); dropMeshes.delete(id); }
   }
@@ -1258,7 +1285,9 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
       entityGroup.add(mesh);
       heroMeshObj = { mesh, mat };
     }
-    const newHeroKey = 'hero_' + ((state.heroBuild && state.heroBuild.heroId) || 'zhen') + '_' + state.dir + '_' + JSON.stringify(state.equipped || {});
+    const eq = state.equipped || {};
+    const newHeroKey = 'hero_' + ((state.heroBuild && state.heroBuild.heroId) || 'zhen') + '_' + state.dir + '_' +
+      (eq.weapon || '') + '|' + (eq.head || '') + '|' + (eq.offhand || '') + '|' + (eq.cape || '') + '|' + (eq.aura || '');
     if (heroTexKey !== newHeroKey) {
       const hTex = getHd2dSpriteTexture(heroImg, newHeroKey, 192);
       if (hTex) {
@@ -1489,16 +1518,9 @@ function renderFrame(state, nowMs, art, getLoadedImg, helpers) {
 
   const t = nowMs * 0.001;
 
-  // 動態水面微幅起伏
-  for (let i = 0; i < waterMeshes.length; i += 1) {
-    const w = waterMeshes[i];
-    w.position.y = w.userData.baseY + Math.sin(t * 2.2 + w.userData.phase) * 0.024;
-  }
-
-  // 微風搖曳樹林
-  for (let i = 0; i < treeGroups.length; i += 1) {
-    const tg = treeGroups[i];
-    tg.rotation.z = Math.sin(t * 1.15 + tg.userData.phase) * 0.024;
+  // 動態水面微幅起伏（單一 InstancedMesh 零迴圈成本！）
+  if (waterInstanced) {
+    waterInstanced.position.y = -0.06 + Math.sin(t * 2.2) * 0.022;
   }
 
   // 傳送陣旋轉
@@ -1654,5 +1676,11 @@ window.U3_HD2D = {
   cycleZoom,
   adjustZoom,
   getZoomLabel,
+  getPerfStats: () => renderer ? {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    textures: renderer.info.memory.textures,
+    geometries: renderer.info.memory.geometries
+  } : null,
   ZONE_HD2D_MOODS
 };

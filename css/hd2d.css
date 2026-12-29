@@ -92,31 +92,25 @@ body {
   background: transparent !important;
 }
 
-/* 上下移軸景深柔焦帶（Tilt-Shift DOF，極輕量不影響 60fps） */
+/* 上下移軸景深柔焦暗角（移除 backdrop-filter 避免手機 WebGL GPU Readback 卡頓） */
 .hd2d-tilt-top,
 .hd2d-tilt-bot {
   position: absolute;
   left: 0;
   right: 0;
-  height: 12%;
+  height: 11%;
   pointer-events: none;
   z-index: 3;
-  backdrop-filter: blur(2.1px);
-  -webkit-backdrop-filter: blur(2.1px);
 }
 
 .hd2d-tilt-top {
   top: 0;
   background: linear-gradient(180deg, rgba(12, 10, 18, 0.34) 0%, rgba(12, 10, 18, 0) 100%);
-  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
-  mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
 }
 
 .hd2d-tilt-bot {
   bottom: 0;
   background: linear-gradient(0deg, rgba(12, 10, 18, 0.36) 0%, rgba(12, 10, 18, 0) 100%);
-  -webkit-mask-image: linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
-  mask-image: linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
 }
 
 /* ==========================================================================
