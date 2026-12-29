@@ -8469,6 +8469,160 @@
         ctx.restore();
       }
     }
+    // 5.6 必殺技（勇者聖光／黑龍波）聚氣流光 + 十字星芒閃爆 + 16 道放射光線
+    if (state.magicBurstAnim && nowMs < state.magicBurstAnim.until) {
+      const mb = state.magicBurstAnim;
+      const isDarkB = !!mb.isBlackDragon;
+      const bp = hd.projectWorld(mb.x + 0.5, 0.72, mb.y + 0.5);
+      const footP = hd.projectWorld(mb.x + 0.5, 0.1, mb.y + 0.5);
+      if (bp && footP) {
+        const cxB = bp.x;
+        const cyB = bp.y;
+        const footY = footP.y;
+        if (nowMs < mb.burstMs) {
+          const chargeP = Math.min(1, Math.max(0, (nowMs - mb.bornMs) / Math.max(1, mb.burstMs - mb.bornMs)));
+          // 電影級聚光暗角
+          const dimAlpha = 0.44 * Math.sin(chargeP * Math.PI * 0.9);
+          const spot = ctx.createRadialGradient(cxB, cyB, 42, cxB, cyB, 460);
+          spot.addColorStop(0, 'rgba(12, 10, 20, 0)');
+          spot.addColorStop(1, 'rgba(12, 10, 20, ' + dimAlpha.toFixed(3) + ')');
+          ctx.save();
+          ctx.fillStyle = spot;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          // 8 道高速向上竄升的聚氣流光束
+          const streakCol = isDarkB ? 'rgba(216, 180, 254, ' : 'rgba(255, 244, 196, ';
+          for (let r = 0; r < 8; r += 1) {
+            const xOff = Math.sin(r * 2.1 + chargeP * 5.2) * (62 + chargeP * 28);
+            const ph = (chargeP * 2.6 + r * 0.17) % 1;
+            const yBot = footY - ph * (footY + 60);
+            const yTop = yBot - (64 + chargeP * 90);
+            const sg = ctx.createLinearGradient(cxB + xOff, yBot, cxB + xOff, yTop);
+            sg.addColorStop(0, streakCol + '0)');
+            sg.addColorStop(0.5, streakCol + (0.42 + 0.45 * chargeP).toFixed(2) + ')');
+            sg.addColorStop(1, streakCol + '0)');
+            ctx.strokeStyle = sg;
+            ctx.lineWidth = 3.2 + (r % 2) * 1.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(cxB + xOff, yBot); ctx.lineTo(cxB + xOff, yTop); ctx.stroke();
+          }
+          ctx.restore();
+        } else {
+          // 爆發瞬間：短暫白閃 + 《歧路旅人》巨型十字星芒 + 16 道放射光線
+          const blastP = Math.min(1, Math.max(0, (nowMs - mb.burstMs) / Math.max(1, mb.until - mb.burstMs)));
+          const fade = 1 - blastP;
+          ctx.save();
+          if (blastP < 0.24) {
+            const flashA = (1 - blastP / 0.24) * 0.46;
+            ctx.fillStyle = isDarkB ? ('rgba(192, 132, 252, ' + flashA.toFixed(3) + ')') : ('rgba(255, 250, 224, ' + flashA.toFixed(3) + ')');
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          }
+          // 巨型十字星芒
+          const flareLen = (190 + blastP * 220) * (0.45 + 0.55 * fade);
+          const flareThick = Math.max(2, 22 * Math.pow(fade, 1.3));
+          const mainCol = isDarkB ? '#c084fc' : '#fde047';
+          const coreCol = isDarkB ? '#fae8ff' : '#fffdf2';
+          ctx.globalAlpha = Math.pow(fade, 1.15);
+          ctx.translate(cxB, cyB);
+          ctx.shadowColor = mainCol;
+          ctx.shadowBlur = 28;
+          ctx.fillStyle = mainCol;
+          // 水平 + 垂直十字星
+          ctx.beginPath();
+          ctx.moveTo(-flareLen, 0); ctx.quadraticCurveTo(0, -flareThick, flareLen, 0);
+          ctx.quadraticCurveTo(0, flareThick, -flareLen, 0); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, -flareLen * 0.85); ctx.quadraticCurveTo(flareThick, 0, 0, flareLen * 0.85);
+          ctx.quadraticCurveTo(-flareThick, 0, 0, -flareLen * 0.85); ctx.fill();
+          // 內核亮白十字
+          ctx.fillStyle = coreCol;
+          ctx.beginPath();
+          ctx.moveTo(-flareLen * 0.72, 0); ctx.quadraticCurveTo(0, -flareThick * 0.4, flareLen * 0.72, 0);
+          ctx.quadraticCurveTo(0, flareThick * 0.4, -flareLen * 0.72, 0); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, -flareLen * 0.65); ctx.quadraticCurveTo(flareThick * 0.4, 0, 0, flareLen * 0.65);
+          ctx.quadraticCurveTo(-flareThick * 0.4, 0, 0, -flareLen * 0.65); ctx.fill();
+          // 16 道放射光線
+          ctx.strokeStyle = mainCol;
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 16; k += 1) {
+            const ang = (k / 16) * Math.PI * 2 + blastP * 0.35;
+            const r0 = 26 + blastP * 90;
+            const r1 = r0 + (75 + (k % 2) * 58) * fade;
+            ctx.lineWidth = (k % 2 === 0 ? 4.2 : 2.2) * fade;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+            ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    // 5.7 進階武器大招（五院星輝雷射、潮汐水波、炎龍召喚、治療金光）
+    (state.fivePowerBursts || []).forEach(function (fb) {
+      if (!fb || nowMs >= fb.until) return;
+      const p0 = hd.projectWorld(fb.x + 0.5, 0.55, fb.y + 0.5);
+      if (!p0) return;
+      const prog = Math.min(1, Math.max(0, (nowMs - fb.bornMs) / Math.max(1, fb.until - fb.bornMs)));
+      ctx.save();
+      ctx.globalAlpha = 1 - prog;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8 * (1 - prog * 0.5);
+      for (let i = 0; i < 5; i += 1) {
+        const a = (i * Math.PI * 2) / 5 + prog * 0.6;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p0.x + Math.cos(a) * (140 * prog + 24), p0.y + Math.sin(a) * (100 * prog + 16));
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    (state.waterWaves || []).forEach(function (wv) {
+      if (!wv || nowMs >= wv.until) return;
+      const wp = hd.projectWorld(wv.x + 0.5, 0.25, wv.y + 0.5);
+      if (!wp) return;
+      const prog = Math.min(1, Math.max(0, (nowMs - wv.bornMs) / Math.max(1, wv.until - wv.bornMs)));
+      ctx.save();
+      ctx.globalAlpha = (1 - prog) * 0.85;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6 * (1 - prog * 0.4);
+      ctx.beginPath(); ctx.ellipse(wp.x, wp.y, 120 * prog + 16, 82 * prog + 12, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    });
+    if (state.d2InfernoDragon && nowMs < state.d2InfernoDragon.until) {
+      const angD = (nowMs - state.d2InfernoDragon.bornMs) * 0.005;
+      for (let i = 0; i < 3; i += 1) {
+        const a = angD + (i * Math.PI * 2) / 3;
+        const dp = hd.projectWorld(state.px + 0.5 + Math.cos(a) * 1.4, 0.75, state.py + 0.5 + Math.sin(a) * 1.4);
+        if (!dp) continue;
+        ctx.save();
+        ctx.shadowColor = '#f97316'; ctx.shadowBlur = 18;
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    (state.d2Hydras || []).forEach(function (hy) {
+      const hpH = hd.projectWorld(hy.x + 0.5, 0.7, hy.y + 0.5);
+      if (!hpH) return;
+      ctx.save();
+      ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 16;
+      ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🐉', hpH.x, hpH.y);
+      ctx.restore();
+    });
+    if (state.d2HealGlowUntil && nowMs < state.d2HealGlowUntil) {
+      const hpG = hd.projectWorld(state.px + 0.5, 0.6, state.py + 0.5);
+      if (hpG) {
+        const gp = Math.min(1, (state.d2HealGlowUntil - nowMs) / 560);
+        ctx.save();
+        ctx.globalAlpha = gp * 0.7;
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(hpG.x, hpG.y, 44 + (1 - gp) * 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     (state.particles || []).forEach(function (pt) {
       const pp = hd.projectWorld(pt.x + 0.5, 0.45, pt.y + 0.5);
       if (!pp) return;
@@ -12078,6 +12232,15 @@
         }
         if (ev.target.closest('#pcStripOpenAllBtn') && state.started) {
           openModal('warp');
+          return;
+        }
+        if (ev.target.closest('#pcTestBurstBtn') && state.started) {
+          state.magic = 100;
+          state.rockQCooldownUntil = 0;
+          state.hellGavelQCooldownUntil = 0;
+          state.d2GrandfatherQCdUntil = 0;
+          updateHud();
+          triggerMagicBurst();
         }
       });
     }

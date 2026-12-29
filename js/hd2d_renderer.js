@@ -168,6 +168,7 @@ let hemiLight = null;
 let heroLight = null;
 let slashLight = null;
 let slashLightFadeUntil = 0;
+let burstFx = null;
 
 // 群組容器
 let worldGroup = null;
@@ -591,6 +592,7 @@ function buildZone3D(zoneId, zMap, dims, art, getLoadedImg) {
   heroTexKey = '';
   unit4PortalMesh = null;
   returnGateMesh = null;
+  burstFx = null;
   waterMeshes = [];
   treeGroups = [];
   portalRings = [];
@@ -1330,6 +1332,111 @@ function syncDynamicEntities(state, nowMs, art, getLoadedImg, helpers) {
     returnGateMesh.visible = true;
   } else if (returnGateMesh) {
     returnGateMesh.visible = false;
+  }
+
+  // 8.9 必殺技「勇者聖光／黑龍波」真 3D 衝天光柱 + 旋轉魔法陣 + 雙層擴散衝擊波 + 動態爆發光源
+  if (!burstFx) {
+    const bGroup = new THREE.Group();
+    const bLight = new THREE.PointLight(0xfde047, 0, 12.5, 1.35);
+    bLight.position.set(0, 1.8, 0);
+    bGroup.add(bLight);
+
+    const outerPillarMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const outerPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 14, 24, 1, true), outerPillarMat);
+    outerPillar.position.y = 7;
+    bGroup.add(outerPillar);
+
+    const corePillarMat = new THREE.MeshBasicMaterial({
+      color: 0xfff8d6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const corePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 14, 18, 1, true), corePillarMat);
+    corePillar.position.y = 7;
+    bGroup.add(corePillar);
+
+    const circleMat = new THREE.MeshBasicMaterial({
+      map: makeMagicCircleTexture(0xfde047), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const circle = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), circleMat);
+    circle.rotation.x = -Math.PI / 2;
+    circle.position.y = 0.08;
+    bGroup.add(circle);
+
+    const ringAMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const ringA = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.0, 40), ringAMat);
+    ringA.rotation.x = -Math.PI / 2;
+    ringA.position.y = 0.1;
+    bGroup.add(ringA);
+
+    const ringBMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const ringB = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40), ringBMat);
+    ringB.rotation.x = -Math.PI / 2;
+    ringB.position.y = 0.12;
+    bGroup.add(ringB);
+
+    bGroup.visible = false;
+    fxGroup.add(bGroup);
+    burstFx = { group: bGroup, light: bLight, outerPillar, outerPillarMat, corePillar, corePillarMat, circle, circleMat, ringA, ringAMat, ringB, ringBMat, isDragonTex: false };
+  }
+
+  const mb = state.magicBurstAnim;
+  if (mb && nowMs < mb.until) {
+    const isDarkBurst = !!mb.isBlackDragon;
+    burstFx.group.visible = true;
+    burstFx.group.position.set(mb.x + 0.5, 0, mb.y + 0.5);
+    const outerCol = isDarkBurst ? 0x9333ea : 0x38bdf8;
+    const coreCol = isDarkBurst ? 0xf5d0fe : 0xfff8d6;
+    const ringCol = isDarkBurst ? 0xc084fc : 0xfde047;
+    burstFx.light.color.setHex(ringCol);
+    burstFx.outerPillarMat.color.setHex(outerCol);
+    burstFx.corePillarMat.color.setHex(coreCol);
+    burstFx.ringAMat.color.setHex(ringCol);
+    burstFx.ringBMat.color.setHex(outerCol);
+    if (burstFx.isDragonTex !== isDarkBurst) {
+      burstFx.circleMat.map = makeMagicCircleTexture(ringCol);
+      burstFx.circleMat.needsUpdate = true;
+      burstFx.isDragonTex = isDarkBurst;
+    }
+
+    if (nowMs < mb.burstMs) {
+      const chargeP = Math.min(1, Math.max(0, (nowMs - mb.bornMs) / Math.max(1, mb.burstMs - mb.bornMs)));
+      const pulse = 0.88 + 0.14 * Math.sin(nowMs * 0.035);
+      burstFx.light.intensity = 1.6 + chargeP * 4.8;
+      const pScale = (0.35 + chargeP * 0.9) * pulse;
+      burstFx.outerPillar.scale.set(pScale, 1, pScale);
+      burstFx.corePillar.scale.set(pScale * 0.95, 1, pScale * 0.95);
+      burstFx.outerPillarMat.opacity = 0.18 + chargeP * 0.34;
+      burstFx.corePillarMat.opacity = 0.25 + chargeP * 0.55;
+      burstFx.circle.scale.setScalar(0.8 + chargeP * 0.55);
+      burstFx.circle.rotation.z = t * (3.2 + chargeP * 5.0);
+      burstFx.circleMat.opacity = 0.48 + chargeP * 0.46;
+      burstFx.ringAMat.opacity = 0;
+      burstFx.ringBMat.opacity = 0;
+    } else {
+      const blastP = Math.min(1, Math.max(0, (nowMs - mb.burstMs) / Math.max(1, mb.until - mb.burstMs)));
+      const fade = 1 - blastP;
+      burstFx.light.intensity = Math.max(0, 10.5 * Math.pow(fade, 1.5));
+      burstFx.outerPillar.scale.set(1.5 + blastP * 1.4, 1, 1.5 + blastP * 1.4);
+      burstFx.corePillar.scale.set(Math.max(0.05, (1.2 - blastP * 1.15)), 1, Math.max(0.05, (1.2 - blastP * 1.15)));
+      burstFx.outerPillarMat.opacity = 0.52 * Math.pow(fade, 1.6);
+      burstFx.corePillarMat.opacity = 0.85 * Math.pow(fade, 2.2);
+      burstFx.circle.scale.setScalar(1.35 + blastP * 2.2);
+      burstFx.circle.rotation.z = t * 6.5;
+      burstFx.circleMat.opacity = 0.72 * fade;
+      burstFx.ringA.scale.setScalar(0.6 + blastP * 4.4);
+      burstFx.ringAMat.opacity = 0.92 * fade;
+      const blastP2 = Math.max(0, (blastP - 0.12) / 0.88);
+      burstFx.ringB.scale.setScalar(0.5 + blastP2 * 3.9);
+      burstFx.ringBMat.opacity = blastP2 > 0 ? 0.8 * (1 - blastP2) : 0;
+    }
+  } else if (burstFx) {
+    burstFx.group.visible = false;
+    burstFx.light.intensity = 0;
   }
 }
 
